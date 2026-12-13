@@ -7,38 +7,100 @@ import java.io.Reader;
 import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Properties;
 
 public final class LoyConfig {
     private LoyConfig() {}
 
-    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("3loyclient.properties");
+    public static int accent = 0;
 
-    public static boolean showHud = true;
-    public static boolean textShadow = true;
+    public static final Setting SHOW_HUD = Setting.toggle("showHud", "Show HUD", true);
+    public static final Setting SHADOW = Setting.toggle("shadow", "Text shadow", true);
+    public static final Setting HUD_BG = Setting.toggle("hudBg", "HUD background", true);
+    public static final Setting HUD_OPACITY = Setting.slider("hudOpacity", "HUD opacity", 20f, 100f, 5f, 70f);
+    public static final Setting MENU_ANIM = Setting.toggle("menuAnim", "Menu animations", true);
+    public static final List<Setting> GLOBAL = List.of(SHOW_HUD, SHADOW, HUD_BG, HUD_OPACITY, MENU_ANIM);
 
-    public static void load() {
-        if (!Files.exists(FILE)) return;
+    public static boolean showHud() { return SHOW_HUD.on(); }
+    public static boolean shadow() { return SHADOW.on(); }
+    public static boolean hudBg() { return HUD_BG.on(); }
+    public static float opacity() { return HUD_OPACITY.value / 100f; }
+    public static boolean menuAnim() { return MENU_ANIM.on(); }
+
+    private static Path dir() { return FabricLoader.getInstance().getConfigDir(); }
+    private static Path mainPath() { return dir().resolve("3loyclient.properties"); }
+    public static Path slotPath(int i) { return dir().resolve("3loyclient_slot" + i + ".properties"); }
+
+    public static void load() { read(mainPath()); }
+    public static void save() { write(mainPath()); }
+
+    public static boolean slotExists(int i) { return Files.exists(slotPath(i)); }
+    public static boolean saveSlot(int i) { return write(slotPath(i)); }
+    public static boolean loadSlot(int i) {
+        if (!slotExists(i)) return false;
+        boolean ok = read(slotPath(i));
+        if (ok) save();
+        return ok;
+    }
+
+    private static boolean write(Path file) {
         Properties p = new Properties();
-        try (Reader r = Files.newBufferedReader(FILE)) {
-            p.load(r);
-        } catch (IOException e) {
-            return;
-        }
-        showHud = Boolean.parseBoolean(p.getProperty("showHud", "true"));
-        textShadow = Boolean.parseBoolean(p.getProperty("textShadow", "true"));
+        p.setProperty("accent", String.valueOf(accent));
+        for (Setting s : GLOBAL) p.setProperty("g." + s.id, String.valueOf(s.value));
         for (LoyModule m : LoyModule.ALL) {
-            if (m.implemented) m.enabled = Boolean.parseBoolean(p.getProperty("mod." + m.id, String.valueOf(m.enabled)));
+            p.setProperty("mod." + m.id, String.valueOf(m.enabled));
+            if (m.hudType != 0 && m.placed) p.setProperty("pos." + m.id, m.x + "," + m.y);
+            for (Setting s : m.settings) p.setProperty("set." + m.id + "." + s.id, String.valueOf(s.value));
+        }
+        try (Writer w = Files.newBufferedWriter(file)) {
+            p.store(w, "3loyClient config");
+            return true;
+        } catch (IOException e) {
+            return false;
         }
     }
 
-    public static void save() {
+    private static boolean read(Path file) {
+        if (!Files.exists(file)) return false;
         Properties p = new Properties();
-        p.setProperty("showHud", String.valueOf(showHud));
-        p.setProperty("textShadow", String.valueOf(textShadow));
-        for (LoyModule m : LoyModule.ALL) p.setProperty("mod." + m.id, String.valueOf(m.enabled));
-        try (Writer w = Files.newBufferedWriter(FILE)) {
-            p.store(w, "3loyClient config");
-        } catch (IOException ignored) {}
+        try (Reader r = Files.newBufferedReader(file)) {
+            p.load(r);
+        } catch (IOException e) {
+            return false;
+        }
+        accent = (int) num(p.getProperty("accent"), accent);
+        for (Setting s : GLOBAL) loadSetting(p, "g." + s.id, s);
+        for (LoyModule m : LoyModule.ALL) {
+            String en = p.getProperty("mod." + m.id);
+            if (en != null) m.enabled = Boolean.parseBoolean(en);
+            String pos = p.getProperty("pos." + m.id);
+            if (pos != null && pos.contains(",")) {
+                String[] parts = pos.split(",");
+                m.x = (int) num(parts[0], m.x);
+                m.y = (int) num(parts[1], m.y);
+                m.placed = true;
+            }
+            for (Setting s : m.settings) {
+                loadSetting(p, "set." + m.id + "." + s.id, s);
+                s.anim = s.on() ? 1f : 0f;
+            }
+        }
+        for (Setting s : GLOBAL) s.anim = s.on() ? 1f : 0f;
+        return true;
+    }
+
+    private static void loadSetting(Properties p, String key, Setting s) {
+        String v = p.getProperty(key);
+        if (v != null) s.value = (float) num(v, s.value);
+    }
+
+    private static double num(String v, double fallback) {
+        if (v == null) return fallback;
+        try {
+            return Double.parseDouble(v.trim());
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
     }
 }

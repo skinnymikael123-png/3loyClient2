@@ -1,23 +1,15 @@
-# 3loyClient (Fabric, Minecraft 1.21.11)
+# 3loyClient v2 (Fabric, Minecraft 1.21.11)
 
-Визуальный мод: меню в тёмно-красной теме, модули HUD, конфиги.
-Меню — правый Shift (меняется в Управлении → 3loyClient).
+Меню — правый Shift. Зум — удерживать C (клавиши меняются в Управление → 3loyClient).
 
-## Что работает
-FPS, Coordinates, CPS, Clock, Ping, Keystrokes, настройки (Show HUD, Text shadow), Save/Load config.
-Карточки с SOON — заготовки (Potion Effects, Armor Status, Zoom, Crosshair, Motion Blur, Custom Sky).
+## Модули (17)
+HUD: FPS, Coordinates, CPS, Clock, Ping, Speed, Direction, Memory, Reach,
+Keystrokes, Armor Status, Potion Effects, Item Counter.
+Utility: Zoom, Toggle Sprint. Visual: Fullbright, Crosshair.
 
-## Как собрать .jar
-### Вариант 1 — без установки (GitHub)
-1. Создай репозиторий на github.com, залей туда содержимое этой папки.
-2. Вкладка Actions → build → Run workflow.
-3. Скачай артефакт 3loyClient — внутри jar (не `-sources`).
+ЛКМ по карточке — включить/выключить. ПКМ или значок «...» — настройки модуля.
+Edit HUD (слева в меню) — перетаскивать модули мышкой.
+Settings: прозрачность HUD, цвет акцента, анимации. Configs: 3 слота.
 
-### Вариант 2 — локально
-Нужны JDK 21 и Gradle 8.14: `gradle build` → `build/libs/3loyClient-1.0.0.jar`.
-
-Положи jar в `.minecraft/mods` вместе с Fabric API для 1.21.11.
-
-## Если сборка ругается
-Проект не компилировался в песочнице (там нет сети). Сначала сверь версии в gradle.properties
-с https://fabricmc.net/develop. Если будет ошибка в коде — пришли её текст, поправлю.
+## Сборка
+GitHub Actions (файл .github/workflows/build.yml, Gradle 9.2.0): залей изменения → Actions → скачай артефакт.

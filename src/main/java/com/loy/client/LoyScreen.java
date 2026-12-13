@@ -1,218 +1,580 @@
 package com.loy.client;
 
-import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.Click;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class LoyScreen extends Screen {
     private enum Tab {
-        MODS("Mods"), SETTINGS("Settings"), COSMETICS("Cosmetics"), EMOTES("Emotes"), CONFIGS("Configs");
+        MODS("Mods"), SETTINGS("Settings"), CONFIGS("Configs");
         final String label;
         Tab(String l) { label = l; }
     }
 
-    private static final int W = 380, H = 220, SIDE = 86;
-    private static final int COLS = 3, CARD_W = 90, CARD_H = 56, GAP = 6;
+    private static final class Cell {
+        LoyModule m;
+        String header;
+        int x, y, w, h;
+    }
+
+    private static final int SIDE = 98, ROW = 24, GAP = 6, CARD_H = 64, TAB_H = 18, TAB_STEP = 22, SLOT_H = 40;
+
+    private final LoyAnim.Clock clock = new LoyAnim.Clock();
+    private final Map<String, Float> hov = new HashMap<>();
 
     private Tab tab = Tab.MODS;
+    private LoyModule page;
     private TextFieldWidget search;
-    private int scroll = 0;
-    private int px, py;
+    private String lastSearch = "";
+    private String toast = "";
+    private Setting dragSlider;
+
+    private float openT, pageT, scrollCur, selY = -1f, toastT;
+    private int scrollTarget, contentH;
+    private int W, H, baseY, px, py, cx0, cy0, cw, ch, sbW;
+    private float ga = 1f, la = 1f, dt;
 
     public LoyScreen() { super(Text.literal("3loyClient")); }
 
+    // ------------------------------------------------------------ init
+
     @Override
     protected void init() {
+        W = Math.min(470, width - 16);
+        H = Math.min(276, height - 16);
         px = (width - W) / 2;
-        py = (height - H) / 2;
-        search = new TextFieldWidget(textRenderer, px + W - 118, py + 8, 108, 14, Text.literal("Search"));
+        baseY = (height - H) / 2;
+        py = baseY;
+        sbW = Math.max(60, Math.min(132, W - SIDE - 90));
+        search = new TextFieldWidget(textRenderer, px + W - 14 - sbW + 8, py + 14, sbW - 16, 12, Text.literal("Search"));
+        search.setDrawsBackground(false);
         search.setPlaceholder(Text.literal("Search..."));
         addDrawableChild(search);
     }
 
     @Override
-    public void renderBackground(DrawContext c, int mx, int my, float delta) { /* свой фон ниже */ }
-
-    @Override
-    public void render(DrawContext c, int mx, int my, float delta) {
-        c.fill(0, 0, width, height, Theme.DIM);
-        // панель
-        c.fill(px - 1, py - 1, px + W + 1, py + H + 1, Theme.BORDER);
-        c.fill(px, py, px + W, py + H, Theme.PANEL);
-        c.fill(px, py, px + SIDE, py + H, Theme.SIDEBAR);
-
-        // логотип
-        c.drawText(textRenderer, "3LOY", px + 10, py + 10, Theme.ACCENT, true);
-        c.drawText(textRenderer, "CLIENT", px + 10 + textRenderer.getWidth("3LOY "), py + 10, Theme.TEXT, false);
-        c.fill(px + 10, py + 22, px + SIDE - 10, py + 23, Theme.ACCENT_DIM);
-
-        // вкладки
-        int ty = py + 32;
-        for (Tab t : Tab.values()) {
-            boolean active = t == tab;
-            boolean hover = inside(mx, my, px + 6, ty, SIDE - 12, 16);
-            if (active) c.fill(px + 6, ty, px + SIDE - 6, ty + 16, Theme.ACCENT_DIM);
-            else if (hover) c.fill(px + 6, ty, px + SIDE - 6, ty + 16, Theme.CARD_HOVER);
-            if (active) c.fill(px + 6, ty, px + 8, ty + 16, Theme.ACCENT);
-            c.drawText(textRenderer, t.label, px + 14, ty + 4, active ? Theme.TEXT : Theme.TEXT_DIM, false);
-            ty += 19;
-        }
-
-        // профиль внизу
-        String nick = client != null && client.getSession() != null ? client.getSession().getUsername() : "Player";
-        c.fill(px + 6, py + H - 26, px + SIDE - 6, py + H - 6, Theme.CARD);
-        c.fill(px + 10, py + H - 22, px + 22, py + H - 10, Theme.ACCENT_DIM);
-        c.drawText(textRenderer, nick, px + 26, py + H - 20, Theme.TEXT, false);
-
-        // заголовок
-        c.drawText(textRenderer, tab.label, px + SIDE + 10, py + 11, Theme.TEXT, true);
-        search.visible = tab == Tab.MODS;
-
-        switch (tab) {
-            case MODS -> renderMods(c, mx, my);
-            case SETTINGS -> renderSettings(c, mx, my);
-            case CONFIGS -> renderConfigs(c, mx, my);
-            default -> c.drawText(textRenderer, "Coming soon", px + SIDE + 10, py + 40, Theme.TEXT_DIM, false);
-        }
-
-        super.render(c, mx, my, delta); // виджеты (поле поиска)
-    }
-
-    // ---------- MODS ----------
-    private List<LoyModule> visibleMods() {
-        String q = search == null ? "" : search.getText().trim().toLowerCase();
-        List<LoyModule> out = new ArrayList<>();
-        for (LoyModule m : LoyModule.ALL) if (q.isEmpty() || m.name.toLowerCase().contains(q)) out.add(m);
-        return out;
-    }
-
-    private int gridX() { return px + SIDE + 10; }
-    private int gridY() { return py + 32; }
-    private int gridH() { return H - 40; }
-
-    private void renderMods(DrawContext c, int mx, int my) {
-        List<LoyModule> mods = visibleMods();
-        int x0 = gridX(), y0 = gridY();
-        c.enableScissor(x0, y0, x0 + COLS * (CARD_W + GAP), y0 + gridH());
-        for (int i = 0; i < mods.size(); i++) {
-            LoyModule m = mods.get(i);
-            int cx = x0 + (i % COLS) * (CARD_W + GAP);
-            int cy = y0 + (i / COLS) * (CARD_H + GAP) - scroll;
-            boolean hover = inside(mx, my, cx, cy, CARD_W, CARD_H) && my >= y0 && my < y0 + gridH();
-            c.fill(cx, cy, cx + CARD_W, cy + CARD_H, hover ? Theme.CARD_HOVER : Theme.CARD);
-
-            // иконка 16x16 (в видео была заметно крупнее)
-            drawIcon(c, m.icon, cx + CARD_W / 2 - 8, cy + 8, 2, m.enabled ? Theme.TEXT : Theme.TEXT_DIM);
-            String n = m.name;
-            c.drawText(textRenderer, n, cx + CARD_W / 2 - textRenderer.getWidth(n) / 2, cy + 28, m.enabled ? Theme.TEXT : Theme.TEXT_DIM, false);
-
-            // нижняя полоса
-            int bc = !m.implemented ? Theme.OFF : (m.enabled ? Theme.ACCENT : Theme.ACCENT_DIM);
-            String bt = !m.implemented ? "SOON" : (m.enabled ? "ENABLED" : "DISABLED");
-            c.fill(cx, cy + CARD_H - 13, cx + CARD_W, cy + CARD_H, bc);
-            c.drawText(textRenderer, bt, cx + CARD_W / 2 - textRenderer.getWidth(bt) / 2, cy + CARD_H - 11, Theme.TEXT, false);
-        }
-        c.disableScissor();
-    }
-
-    private int maxScroll() {
-        int rows = (visibleMods().size() + COLS - 1) / COLS;
-        return Math.max(0, rows * (CARD_H + GAP) - gridH());
-    }
-
-    // ---------- SETTINGS ----------
-    private void renderSettings(DrawContext c, int mx, int my) {
-        int x = px + SIDE + 10, y = py + 36;
-        toggleRow(c, x, y, "Show HUD", LoyConfig.showHud);
-        toggleRow(c, x, y + 20, "Text shadow", LoyConfig.textShadow);
-    }
-
-    private void toggleRow(DrawContext c, int x, int y, String label, boolean on) {
-        int w = W - SIDE - 20;
-        c.fill(x, y, x + w, y + 16, Theme.CARD);
-        c.drawText(textRenderer, label, x + 6, y + 4, Theme.TEXT, false);
-        int sx = x + w - 28;
-        c.fill(sx, y + 3, sx + 22, y + 13, on ? Theme.ACCENT : Theme.OFF);
-        c.fill(on ? sx + 13 : sx + 1, y + 4, on ? sx + 21 : sx + 9, y + 12, Theme.TEXT);
-    }
-
-    // ---------- CONFIGS ----------
-    private void renderConfigs(DrawContext c, int mx, int my) {
-        int x = px + SIDE + 10, y = py + 36;
-        button(c, x, y, 90, 16, "SAVE CONFIG", inside(mx, my, x, y, 90, 16));
-        button(c, x + 96, y, 90, 16, "LOAD CONFIG", inside(mx, my, x + 96, y, 90, 16));
-        c.drawText(textRenderer, "config/3loyclient.properties", x, y + 26, Theme.TEXT_DIM, false);
-    }
-
-    private void button(DrawContext c, int x, int y, int w, int h, String t, boolean hover) {
-        c.fill(x, y, x + w, y + h, hover ? Theme.ACCENT : Theme.ACCENT_DIM);
-        c.drawText(textRenderer, t, x + w / 2 - textRenderer.getWidth(t) / 2, y + 4, Theme.TEXT, false);
-    }
-
-    // ---------- INPUT ----------
-    // В 1.21.9+ сигнатура: mouseClicked(Click, boolean). Если у тебя другая — см. README.
-    @Override
-    public boolean mouseClicked(Click click, boolean doubled) {
-        double mx = click.x(), my = click.y();
-        if (click.button() == 0) {
-            // вкладки
-            int ty = py + 32;
-            for (Tab t : Tab.values()) {
-                if (inside(mx, my, px + 6, ty, SIDE - 12, 16)) { tab = t; scroll = 0; return true; }
-                ty += 19;
-            }
-            if (tab == Tab.MODS && inside(mx, my, gridX(), gridY(), COLS * (CARD_W + GAP), gridH())) {
-                List<LoyModule> mods = visibleMods();
-                for (int i = 0; i < mods.size(); i++) {
-                    int cx = gridX() + (i % COLS) * (CARD_W + GAP);
-                    int cy = gridY() + (i / COLS) * (CARD_H + GAP) - scroll;
-                    if (inside(mx, my, cx, cy, CARD_W, CARD_H)) {
-                        LoyModule m = mods.get(i);
-                        if (m.implemented) { m.enabled = !m.enabled; LoyConfig.save(); }
-                        return true;
-                    }
-                }
-            }
-            if (tab == Tab.SETTINGS) {
-                int x = px + SIDE + 10, y = py + 36, w = W - SIDE - 20;
-                if (inside(mx, my, x, y, w, 16)) { LoyConfig.showHud = !LoyConfig.showHud; LoyConfig.save(); return true; }
-                if (inside(mx, my, x, y + 20, w, 16)) { LoyConfig.textShadow = !LoyConfig.textShadow; LoyConfig.save(); return true; }
-            }
-            if (tab == Tab.CONFIGS) {
-                int x = px + SIDE + 10, y = py + 36;
-                if (inside(mx, my, x, y, 90, 16)) { LoyConfig.save(); return true; }
-                if (inside(mx, my, x + 96, y, 90, 16)) { LoyConfig.load(); return true; }
-            }
-        }
-        return super.mouseClicked(click, doubled);
-    }
-
-    @Override
-    public boolean mouseScrolled(double mx, double my, double h, double v) {
-        if (tab == Tab.MODS) {
-            scroll = Math.max(0, Math.min(maxScroll(), scroll - (int) (v * 18)));
-            return true;
-        }
-        return super.mouseScrolled(mx, my, h, v);
-    }
+    public void renderBackground(DrawContext c, int mx, int my, float delta) { /* фон рисуем сами */ }
 
     @Override
     public boolean shouldPause() { return false; }
 
-    // ---------- helpers ----------
+    // ------------------------------------------------------------ helpers
+
+    private int col(int color) { return Theme.a(color, ga * la); }
+
+    private void fill(DrawContext c, int x1, int y1, int x2, int y2, int color) { c.fill(x1, y1, x2, y2, col(color)); }
+
+    private void rr(DrawContext c, int x, int y, int w, int h, int color) { Theme.rrect(c, x, y, w, h, col(color)); }
+
+    private void txt(DrawContext c, String s, int x, int y, int color) {
+        Theme.text(c, textRenderer, s, x, y, col(color), false);
+    }
+
+    private void txtS(DrawContext c, String s, int x, int y, int color, int spacing) {
+        Theme.spaced(c, textRenderer, s, x, y, col(color), spacing, false);
+    }
+
+    private float hv(String key, boolean on) {
+        float v = hov.getOrDefault(key, 0f);
+        v = LoyAnim.approach(v, on ? 1f : 0f, 16f, dt);
+        hov.put(key, v);
+        return v;
+    }
+
     private static boolean inside(double mx, double my, int x, int y, int w, int h) {
         return mx >= x && mx < x + w && my >= y && my < y + h;
     }
 
-    private static void drawIcon(DrawContext c, String[] bm, int x, int y, int s, int color) {
-        for (int r = 0; r < bm.length; r++)
-            for (int col = 0; col < bm[r].length(); col++)
-                if (bm[r].charAt(col) == '#')
-                    c.fill(x + col * s, y + r * s, x + col * s + s, y + r * s + s, color);
+    private float stagger(int idx) {
+        if (!LoyConfig.menuAnim()) return 1f;
+        return LoyAnim.easeOut((pageT - idx * 0.035f) / 0.3f);
+    }
+
+    private void clampScroll() {
+        scrollTarget = Math.max(0, Math.min(scrollTarget, Math.max(0, contentH - ch)));
+    }
+
+    private void switchTab(Tab t) {
+        tab = t;
+        page = null;
+        scrollTarget = 0;
+        scrollCur = 0;
+        pageT = 0;
+        dragSlider = null;
+    }
+
+    private void openPage(LoyModule m) {
+        page = m;
+        scrollTarget = 0;
+        scrollCur = 0;
+        pageT = 0;
+    }
+
+    private int trackX() { return cx0 + cw - 150; }
+    private static final int TRACK_W = 100;
+
+    private int rowY(int i) { return cy0 + i * ROW - Math.round(scrollCur); }
+
+    // ------------------------------------------------------------ render
+
+    @Override
+    public void render(DrawContext c, int mx, int my, float delta) {
+        dt = clock.dt();
+        openT = LoyConfig.menuAnim() ? Math.min(1f, openT + dt * 4.5f) : 1f;
+        ga = LoyAnim.easeOut(openT);
+        la = 1f;
+        pageT += dt;
+        toastT = Math.max(0f, toastT - dt);
+        py = baseY + Math.round((1f - ga) * 16f);
+        cx0 = px + SIDE + 14;
+        cy0 = py + 46;
+        cw = W - SIDE - 28;
+        ch = H - 46 - 12;
+
+        // перетаскивание ползунка
+        if (dragSlider != null) {
+            long handle = client.getWindow().getHandle();
+            boolean down = GLFW.glfwGetMouseButton(handle, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+            if (down) {
+                dragSlider.setFromFraction((mx - trackX()) / (float) TRACK_W);
+            } else {
+                dragSlider = null;
+                LoyConfig.save();
+            }
+        }
+
+        // затемнение и панель
+        c.fill(0, 0, width, height, Theme.a(0xFF000000, 0.55f * ga));
+        rr(c, px - 1, py - 1, W + 2, H + 2, Theme.a(Theme.accentDim(), 0.6f));
+        rr(c, px, py, W, H, Theme.PANEL);
+        fill(c, px + 1, py + 1, px + SIDE, py + H - 1, Theme.SIDEBAR);
+        fill(c, px + SIDE, py + 1, px + SIDE + 1, py + H - 1, Theme.LINE);
+
+        // верхняя линия с бегущим бликом
+        int gx = px + SIDE + 1, gw = W - SIDE - 2;
+        Theme.gradH(c, gx, py, gw, 1, col(Theme.accent()), col(Theme.a(Theme.accent(), 0f)));
+        int seg = 70;
+        int sx = gx + (int) (((System.currentTimeMillis() % 3200L) / 3200f) * (gw + seg)) - seg;
+        for (int i = 0; i < seg; i++) {
+            int x = sx + i;
+            if (x < gx || x >= gx + gw) continue;
+            float a = 1f - Math.abs(2f * i / seg - 1f);
+            c.fill(x, py, x + 1, py + 1, Theme.a(Theme.accentLight(), a * ga));
+        }
+
+        renderSidebar(c, mx, my);
+        renderHeader(c, mx, my);
+
+        if (page != null) {
+            renderRows(c, page.settings, false, mx, my);
+        } else {
+            switch (tab) {
+                case MODS -> renderMods(c, mx, my);
+                case SETTINGS -> renderRows(c, LoyConfig.GLOBAL, true, mx, my);
+                case CONFIGS -> renderConfigs(c, mx, my);
+            }
+        }
+
+        search.visible = tab == Tab.MODS && page == null && ga > 0.7f;
+        search.setY(py + 14);
+        super.render(c, mx, my, delta);
+    }
+
+    // ---- боковая панель ----
+
+    private void renderSidebar(DrawContext c, int mx, int my) {
+        int ly = py + 14;
+        txtS(c, "3LOY", px + 14, ly, Theme.accentLight(), 2);
+        txtS(c, "CLIENT", px + 14, ly + 11, Theme.TEXT, 3);
+        fill(c, px + 14, ly + 25, px + SIDE - 14, ly + 26, Theme.LINE);
+
+        int tabTop = py + 44;
+        Tab[] tabs = Tab.values();
+        float targetY = tabTop + tab.ordinal() * TAB_STEP;
+        if (selY < 0f) selY = targetY;
+        selY = LoyAnim.approach(selY, targetY, 16f, dt);
+        int sy = Math.round(selY);
+        rr(c, px + 8, sy, SIDE - 16, TAB_H, Theme.a(Theme.accent(), 0.30f));
+        fill(c, px + 8, sy + 3, px + 10, sy + TAB_H - 3, Theme.accent());
+
+        for (int i = 0; i < tabs.length; i++) {
+            int ty = tabTop + i * TAB_STEP;
+            float hh = hv("tab" + i, inside(mx, my, px + 8, ty, SIDE - 16, TAB_H));
+            boolean sel = tabs[i] == tab;
+            if (!sel && hh > 0.01f) rr(c, px + 8, ty, SIDE - 16, TAB_H, Theme.a(Theme.CARD_HOVER, hh));
+            txt(c, tabs[i].label, px + 18 + Math.round(hh * 2f), ty + 5, Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, sel ? 1f : hh));
+        }
+
+        int ey = tabTop + tabs.length * TAB_STEP + 8;
+        float eh = hv("edit", inside(mx, my, px + 8, ey, SIDE - 16, 20));
+        rr(c, px + 8, ey, SIDE - 16, 20, Theme.lerp(Theme.CARD, Theme.accentDim(), eh));
+        txtS(c, "EDIT HUD", px + 8 + (SIDE - 16) / 2 - Theme.spacedWidth(textRenderer, "EDIT HUD", 1) / 2, ey + 6,
+                Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, eh), 1);
+
+        String nick = client != null && client.getSession() != null ? client.getSession().getUsername() : "Player";
+        rr(c, px + 8, py + H - 30, SIDE - 16, 22, Theme.CARD);
+        rr(c, px + 12, py + H - 26, 14, 14, Theme.accentDim());
+        String letter = nick.isEmpty() ? "?" : nick.substring(0, 1).toUpperCase();
+        txt(c, letter, px + 19 - textRenderer.getWidth(letter) / 2, py + H - 23, Theme.TEXT);
+        String shown = nick;
+        while (shown.length() > 1 && textRenderer.getWidth(shown) > SIDE - 46) shown = shown.substring(0, shown.length() - 1);
+        txt(c, shown, px + 31, py + H - 22, Theme.TEXT);
+    }
+
+    // ---- заголовок ----
+
+    private void renderHeader(DrawContext c, int mx, int my) {
+        if (page != null) {
+            float b = hv("back", inside(mx, my, cx0 - 2, py + 9, 110, 20));
+            txt(c, "<", cx0 - Math.round(b * 2f), py + 15, Theme.lerp(Theme.TEXT_DIM, Theme.accentLight(), b));
+            txtS(c, page.name.toUpperCase(), cx0 + 12, py + 15, Theme.TEXT, 2);
+            float en = hv("e" + page.id, page.enabled);
+            int tx = px + W - 14 - 26, ty = py + 13;
+            rr(c, tx, ty, 26, 12, Theme.lerp(Theme.OFF, Theme.accent(), en));
+            rr(c, tx + 2 + Math.round(en * 14f), ty + 2, 8, 8, Theme.TEXT);
+            return;
+        }
+        txtS(c, tab.label.toUpperCase(), cx0, py + 15, Theme.TEXT, 2);
+        if (tab == Tab.MODS) {
+            int bx = px + W - 14 - sbW, by = py + 9;
+            boolean foc = search != null && search.isFocused();
+            float f = hv("search", foc || inside(mx, my, bx, by, sbW, 20));
+            rr(c, bx - 1, by - 1, sbW + 2, 22, Theme.lerp(Theme.LINE, Theme.accent(), f));
+            rr(c, bx, by, sbW, 20, Theme.CARD);
+        }
+    }
+
+    // ---- модули ----
+
+    private List<Cell> layout(String q) {
+        int cols = Math.max(2, Math.min(4, (cw + GAP) / (92 + GAP)));
+        int cardW = (cw - GAP * (cols - 1)) / cols;
+        List<Cell> out = new ArrayList<>();
+        int y = 0;
+        for (LoyModule.Cat cat : LoyModule.Cat.values()) {
+            List<LoyModule> ms = new ArrayList<>();
+            for (LoyModule m : LoyModule.ALL) {
+                if (m.cat == cat && (q.isEmpty() || m.name.toLowerCase().contains(q))) ms.add(m);
+            }
+            if (ms.isEmpty()) continue;
+            Cell hd = new Cell();
+            hd.header = cat.label; hd.x = 0; hd.y = y; hd.w = cw; hd.h = 14;
+            out.add(hd);
+            y += 18;
+            for (int i = 0; i < ms.size(); i++) {
+                Cell cell = new Cell();
+                cell.m = ms.get(i);
+                cell.x = (i % cols) * (cardW + GAP);
+                cell.y = y + (i / cols) * (CARD_H + GAP);
+                cell.w = cardW; cell.h = CARD_H;
+                out.add(cell);
+            }
+            y += ((ms.size() + cols - 1) / cols) * (CARD_H + GAP) + 4;
+        }
+        contentH = y;
+        return out;
+    }
+
+    private void renderMods(DrawContext c, int mx, int my) {
+        String q = search.getText().trim().toLowerCase();
+        if (!q.equals(lastSearch)) {
+            lastSearch = q;
+            scrollTarget = 0;
+            pageT = 0.3f;
+        }
+        List<Cell> cells = layout(q);
+        clampScroll();
+        scrollCur = LoyAnim.approach(scrollCur, scrollTarget, 14f, dt);
+
+        c.enableScissor(cx0 - 4, cy0, cx0 + cw + 4, cy0 + ch);
+        int idx = 0;
+        for (Cell cell : cells) {
+            int x = cx0 + cell.x;
+            float ap = stagger(idx);
+            int y = cy0 + cell.y - Math.round(scrollCur) + Math.round((1f - ap) * 8f);
+            idx++;
+            if (y > cy0 + ch || y + cell.h < cy0) continue;
+            la = ap;
+            if (cell.header != null) {
+                txtS(c, cell.header, x, y + 3, Theme.TEXT_DIM, 2);
+                int tw = Theme.spacedWidth(textRenderer, cell.header, 2);
+                fill(c, x + tw + 8, y + 7, x + cell.w, y + 8, Theme.LINE);
+            } else {
+                drawCard(c, cell, x, y, mx, my);
+            }
+            la = 1f;
+        }
+        c.disableScissor();
+
+        if (contentH > ch) {
+            int trackX = px + W - 8;
+            fill(c, trackX, cy0, trackX + 2, cy0 + ch, Theme.LINE);
+            int thumbH = Math.max(16, ch * ch / contentH);
+            int thumbY = cy0 + Math.round((ch - thumbH) * (scrollCur / Math.max(1f, contentH - ch)));
+            fill(c, trackX, thumbY, trackX + 2, thumbY + thumbH, Theme.accent());
+        }
+    }
+
+    private void drawCard(DrawContext c, Cell cell, int x, int y, int mx, int my) {
+        LoyModule m = cell.m;
+        int w = cell.w, h = cell.h;
+        boolean inClip = my >= cy0 && my < cy0 + ch;
+        boolean hovered = inClip && inside(mx, my, x, y, w, h);
+        float hh = hv("c" + m.id, hovered);
+        float en = hv("e" + m.id, m.enabled);
+
+        rr(c, x, y, w, h, Theme.lerp(Theme.CARD, Theme.CARD_HOVER, hh));
+        int lw = Math.round(w * hh);
+        fill(c, x + (w - lw) / 2, y, x + (w + lw) / 2, y + 1, Theme.accent());
+
+        Theme.icon(c, m.icon, x + w / 2 - 8, y + 10 - Math.round(hh * 2f), 2, col(Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, en)));
+        int nw = textRenderer.getWidth(m.name);
+        txt(c, m.name, x + w / 2 - nw / 2, y + 32, Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, en));
+
+        int bh = 14;
+        fill(c, x + 1, y + h - bh, x + w - 1, y + h, Theme.lerp(Theme.OFF, Theme.accent(), en));
+        String bt = m.enabled ? "ENABLED" : "DISABLED";
+        int bw = Theme.spacedWidth(textRenderer, bt, 1);
+        txtS(c, bt, x + w / 2 - bw / 2, y + h - bh + 3, Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, en), 1);
+
+        if (!m.settings.isEmpty()) {
+            boolean gh = hovered && inside(mx, my, x + w - 18, y, 18, 16);
+            int dc = Theme.a(Theme.lerp(Theme.TEXT_DIM, Theme.accentLight(), gh ? 1f : 0f), 0.4f + 0.6f * Math.max(hh, gh ? 1f : 0f));
+            for (int i = 0; i < 3; i++) fill(c, x + w - 14 + i * 4, y + 6, x + w - 12 + i * 4, y + 8, dc);
+        }
+    }
+
+    // ---- строки настроек ----
+
+    private void renderRows(DrawContext c, List<Setting> list, boolean accentRow, int mx, int my) {
+        int n = list.size() + (accentRow ? 1 : 0);
+        contentH = n * ROW;
+        clampScroll();
+        scrollCur = LoyAnim.approach(scrollCur, scrollTarget, 14f, dt);
+
+        if (list.isEmpty() && !accentRow) {
+            txt(c, "No settings for this module.", cx0, cy0 + 4, Theme.TEXT_DIM);
+            return;
+        }
+        if (page != null) {
+            // описание модуля под заголовком
+            txt(c, page.desc, cx0, py + 31, Theme.TEXT_DIM);
+        }
+
+        String owner = page != null ? page.id : tab.name();
+        c.enableScissor(cx0 - 4, cy0, cx0 + cw + 4, cy0 + ch);
+        for (int i = 0; i < n; i++) {
+            float ap = stagger(i);
+            int y = rowY(i) + Math.round((1f - ap) * 8f);
+            if (y > cy0 + ch || y + ROW < cy0) continue;
+            la = ap;
+            boolean hovered = my >= cy0 && my < cy0 + ch && inside(mx, my, cx0, y, cw, ROW - 4);
+            float hh = hv("r" + owner + i, hovered);
+            rr(c, cx0, y, cw, ROW - 4, Theme.lerp(Theme.CARD, Theme.CARD_HOVER, hh));
+
+            if (i < list.size()) {
+                Setting s = list.get(i);
+                txt(c, s.name, cx0 + 10, y + 6, Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, 0.5f + 0.5f * hh));
+                if (s.kind == Setting.Kind.TOGGLE) {
+                    s.anim = LoyAnim.approach(s.anim, s.on() ? 1f : 0f, 16f, dt);
+                    int tx = cx0 + cw - 38, ty = y + 4;
+                    rr(c, tx, ty, 26, 12, Theme.lerp(Theme.OFF, Theme.accent(), s.anim));
+                    rr(c, tx + 2 + Math.round(s.anim * 14f), ty + 2, 8, 8, Theme.TEXT);
+                } else {
+                    int trx = trackX(), ty = y + (ROW - 4) / 2;
+                    fill(c, trx, ty - 1, trx + TRACK_W, ty + 1, Theme.OFF);
+                    int fw = Math.round(TRACK_W * s.fraction());
+                    fill(c, trx, ty - 1, trx + fw, ty + 1, Theme.accent());
+                    rr(c, trx + fw - 3, ty - 5, 6, 10, s == dragSlider ? Theme.accentLight() : Theme.TEXT);
+                    String v = s.display();
+                    txt(c, v, cx0 + cw - 8 - textRenderer.getWidth(v), y + 6, Theme.TEXT_DIM);
+                }
+            } else {
+                txt(c, "Accent color", cx0 + 10, y + 6, Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, 0.5f + 0.5f * hh));
+                for (int k = 0; k < Theme.ACCENTS.length; k++) {
+                    int sx = swatchX(k);
+                    boolean sel = k == LoyConfig.accent;
+                    float sh = hv("sw" + k, sel);
+                    if (sh > 0.02f) rr(c, sx - 2, y + 2, 20, 14, Theme.a(Theme.TEXT, sh));
+                    rr(c, sx, y + 4, 16, 10, Theme.ACCENTS[k]);
+                }
+            }
+            la = 1f;
+        }
+        c.disableScissor();
+    }
+
+    private int swatchX(int k) {
+        int count = Theme.ACCENTS.length;
+        return cx0 + cw - 10 - (count * 22 - 4) + k * 22 + 2;
+    }
+
+    // ---- конфиги ----
+
+    private void renderConfigs(DrawContext c, int mx, int my) {
+        contentH = 0;
+        for (int i = 0; i < 3; i++) {
+            float ap = stagger(i);
+            int y = cy0 + i * SLOT_H + Math.round((1f - ap) * 8f);
+            la = ap;
+            boolean exists = LoyConfig.slotExists(i + 1);
+            rr(c, cx0, y, cw, SLOT_H - 6, Theme.CARD);
+            txt(c, "Slot " + (i + 1), cx0 + 10, y + 7, Theme.TEXT);
+            txt(c, exists ? "Saved" : "Empty", cx0 + 10, y + 19, exists ? Theme.accentLight() : Theme.TEXT_DIM);
+            button(c, cx0 + cw - 130, y + 9, 56, 16, "SAVE", "sv" + i, true, mx, my);
+            button(c, cx0 + cw - 68, y + 9, 56, 16, "LOAD", "ld" + i, exists, mx, my);
+            la = 1f;
+        }
+        txt(c, "Autosave: config/3loyclient.properties", cx0, cy0 + 3 * SLOT_H + 4, Theme.TEXT_DIM);
+
+        if (toastT > 0f) {
+            la = LoyAnim.clamp01(toastT * 2f);
+            int tw = textRenderer.getWidth(toast) + 20;
+            int tx = cx0 + cw / 2 - tw / 2, ty = cy0 + ch - 22;
+            rr(c, tx, ty, tw, 18, Theme.accentDim());
+            txt(c, toast, tx + 10, ty + 5, Theme.TEXT);
+            la = 1f;
+        }
+    }
+
+    private void button(DrawContext c, int x, int y, int w, int h, String label, String key, boolean enabled, int mx, int my) {
+        float hh = hv(key, enabled && inside(mx, my, x, y, w, h));
+        int base = enabled ? Theme.accentDim() : Theme.OFF;
+        rr(c, x, y, w, h, Theme.lerp(base, Theme.accent(), enabled ? hh : 0f));
+        int tw = Theme.spacedWidth(textRenderer, label, 1);
+        txtS(c, label, x + w / 2 - tw / 2, y + 4, enabled ? Theme.TEXT : Theme.TEXT_DIM, 1);
+    }
+
+    // ------------------------------------------------------------ input
+
+    @Override
+    public boolean mouseClicked(Click click, boolean doubled) {
+        double mx = click.x(), my = click.y();
+        int btn = click.button();
+        int tabTop = py + 44;
+        Tab[] tabs = Tab.values();
+
+        if (btn == 0) {
+            for (int i = 0; i < tabs.length; i++) {
+                if (inside(mx, my, px + 8, tabTop + i * TAB_STEP, SIDE - 16, TAB_H)) {
+                    switchTab(tabs[i]);
+                    return true;
+                }
+            }
+            if (inside(mx, my, px + 8, tabTop + tabs.length * TAB_STEP + 8, SIDE - 16, 20)) {
+                client.setScreen(new EditHudScreen());
+                return true;
+            }
+        }
+
+        boolean inContent = my >= cy0 && my < cy0 + ch && mx >= cx0 - 4 && mx < cx0 + cw + 4;
+
+        if (page != null) {
+            if (btn == 0 && inside(mx, my, cx0 - 2, py + 9, 110, 20)) {
+                page = null;
+                scrollTarget = 0;
+                scrollCur = 0;
+                pageT = 0;
+                return true;
+            }
+            if (btn == 0 && inside(mx, my, px + W - 14 - 26 - 4, py + 9, 34, 20)) {
+                page.enabled = !page.enabled;
+                LoyConfig.save();
+                return true;
+            }
+            if (btn == 0 && inContent && clickRows(page.settings, false, mx, my)) return true;
+            return super.mouseClicked(click, doubled);
+        }
+
+        if (tab == Tab.MODS && inContent) {
+            String q = search.getText().trim().toLowerCase();
+            for (Cell cell : layout(q)) {
+                if (cell.m == null) continue;
+                int x = cx0 + cell.x, y = cy0 + cell.y - Math.round(scrollCur);
+                if (!inside(mx, my, x, y, cell.w, cell.h)) continue;
+                LoyModule m = cell.m;
+                boolean gear = !m.settings.isEmpty() && inside(mx, my, x + cell.w - 18, y, 18, 16);
+                if (btn == 1 && !m.settings.isEmpty()) {
+                    openPage(m);
+                } else if (btn == 0) {
+                    if (gear) {
+                        openPage(m);
+                    } else {
+                        m.enabled = !m.enabled;
+                        LoyConfig.save();
+                    }
+                }
+                return true;
+            }
+        }
+
+        if (tab == Tab.SETTINGS && btn == 0 && inContent && clickRows(LoyConfig.GLOBAL, true, mx, my)) return true;
+
+        if (tab == Tab.CONFIGS && btn == 0 && inContent) {
+            for (int i = 0; i < 3; i++) {
+                int y = cy0 + i * SLOT_H;
+                if (inside(mx, my, cx0 + cw - 130, y + 9, 56, 16)) {
+                    toast = LoyConfig.saveSlot(i + 1) ? "Saved to slot " + (i + 1) : "Could not save";
+                    toastT = 2.2f;
+                    return true;
+                }
+                if (inside(mx, my, cx0 + cw - 68, y + 9, 56, 16)) {
+                    if (LoyConfig.slotExists(i + 1)) {
+                        toast = LoyConfig.loadSlot(i + 1) ? "Loaded slot " + (i + 1) : "Could not load";
+                    } else {
+                        toast = "Slot " + (i + 1) + " is empty";
+                    }
+                    toastT = 2.2f;
+                    return true;
+                }
+            }
+        }
+
+        return super.mouseClicked(click, doubled);
+    }
+
+    private boolean clickRows(List<Setting> list, boolean accentRow, double mx, double my) {
+        int n = list.size() + (accentRow ? 1 : 0);
+        for (int i = 0; i < n; i++) {
+            int y = rowY(i);
+            if (!inside(mx, my, cx0, y, cw, ROW - 4)) continue;
+            if (i < list.size()) {
+                Setting s = list.get(i);
+                if (s.kind == Setting.Kind.TOGGLE) {
+                    s.flip();
+                    LoyConfig.save();
+                } else if (mx >= trackX() - 8 && mx <= trackX() + TRACK_W + 8) {
+                    dragSlider = s;
+                    s.setFromFraction((float) (mx - trackX()) / TRACK_W);
+                }
+            } else {
+                for (int k = 0; k < Theme.ACCENTS.length; k++) {
+                    if (inside(mx, my, swatchX(k) - 2, y + 2, 20, 14)) {
+                        LoyConfig.accent = k;
+                        LoyConfig.save();
+                    }
+                }
+            }
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double h, double v) {
+        if (tab != Tab.CONFIGS || page != null) {
+            scrollTarget -= (int) (v * 30);
+            clampScroll();
+            return true;
+        }
+        return super.mouseScrolled(mx, my, h, v);
     }
 }
