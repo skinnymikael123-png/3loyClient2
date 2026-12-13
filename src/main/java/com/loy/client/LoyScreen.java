@@ -14,7 +14,7 @@ import java.util.Map;
 
 public class LoyScreen extends Screen {
     private enum Tab {
-        MODS("Mods"), SETTINGS("Settings"), CONFIGS("Configs");
+        MODS("Модули"), SETTINGS("Настройки"), CONFIGS("Конфиги");
         final String label;
         Tab(String l) { label = l; }
     }
@@ -56,7 +56,7 @@ public class LoyScreen extends Screen {
         sbW = Math.max(60, Math.min(132, W - SIDE - 90));
         search = new TextFieldWidget(textRenderer, px + W - 14 - sbW + 8, py + 14, sbW - 16, 12, Text.literal("Search"));
         search.setDrawsBackground(false);
-        search.setPlaceholder(Text.literal("Search..."));
+        search.setPlaceholder(Text.literal("Поиск..."));
         addDrawableChild(search);
     }
 
@@ -78,8 +78,13 @@ public class LoyScreen extends Screen {
         Theme.text(c, textRenderer, s, x, y, col(color), false);
     }
 
+    /** Текст с мягкой тенью — для главных надписей. */
+    private void txtD(DrawContext c, String s, int x, int y, int color) {
+        Theme.text(c, textRenderer, s, x, y, col(color), true);
+    }
+
     private void txtS(DrawContext c, String s, int x, int y, int color, int spacing) {
-        Theme.spaced(c, textRenderer, s, x, y, col(color), spacing, false);
+        Theme.spaced(c, textRenderer, s, x, y, col(color), spacing, true);
     }
 
     private float hv(String key, boolean on) {
@@ -183,6 +188,15 @@ public class LoyScreen extends Screen {
             }
         }
 
+        if (toastT > 0f) {
+            la = LoyAnim.clamp01(toastT * 2f);
+            int tw = textRenderer.getWidth(toast) + 20;
+            int tx = cx0 + cw / 2 - tw / 2, ty = py + H - 32;
+            rr(c, tx, ty, tw, 18, Theme.accentDim());
+            txtD(c, toast, tx + 10, ty + 5, Theme.TEXT);
+            la = 1f;
+        }
+
         search.visible = tab == Tab.MODS && page == null && ga > 0.7f;
         search.setY(py + 14);
         super.render(c, mx, my, delta);
@@ -210,13 +224,13 @@ public class LoyScreen extends Screen {
             float hh = hv("tab" + i, inside(mx, my, px + 8, ty, SIDE - 16, TAB_H));
             boolean sel = tabs[i] == tab;
             if (!sel && hh > 0.01f) rr(c, px + 8, ty, SIDE - 16, TAB_H, Theme.a(Theme.CARD_HOVER, hh));
-            txt(c, tabs[i].label, px + 18 + Math.round(hh * 2f), ty + 5, Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, sel ? 1f : hh));
+            txtD(c, tabs[i].label, px + 18 + Math.round(hh * 2f), ty + 5, Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, sel ? 1f : hh));
         }
 
         int ey = tabTop + tabs.length * TAB_STEP + 8;
         float eh = hv("edit", inside(mx, my, px + 8, ey, SIDE - 16, 20));
         rr(c, px + 8, ey, SIDE - 16, 20, Theme.lerp(Theme.CARD, Theme.accentDim(), eh));
-        txtS(c, "EDIT HUD", px + 8 + (SIDE - 16) / 2 - Theme.spacedWidth(textRenderer, "EDIT HUD", 1) / 2, ey + 6,
+        txtS(c, "ПРАВКА HUD", px + 8 + (SIDE - 16) / 2 - Theme.spacedWidth(textRenderer, "ПРАВКА HUD", 1) / 2, ey + 6,
                 Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, eh), 1);
 
         String nick = client != null && client.getSession() != null ? client.getSession().getUsername() : "Player";
@@ -231,18 +245,28 @@ public class LoyScreen extends Screen {
 
     // ---- заголовок ----
 
+    private String subtitle() {
+        return switch (tab) {
+            case MODS -> "ЛКМ вкл/выкл, ПКМ настройки";
+            case SETTINGS -> "Общий вид и поведение клиента";
+            case CONFIGS -> "Быстрое переключение настроек";
+        };
+    }
+
     private void renderHeader(DrawContext c, int mx, int my) {
         if (page != null) {
-            float b = hv("back", inside(mx, my, cx0 - 2, py + 9, 110, 20));
-            txt(c, "<", cx0 - Math.round(b * 2f), py + 15, Theme.lerp(Theme.TEXT_DIM, Theme.accentLight(), b));
-            txtS(c, page.name.toUpperCase(), cx0 + 12, py + 15, Theme.TEXT, 2);
+            float b = hv("back", inside(mx, my, cx0 - 2, py + 9, 130, 22));
+            txtD(c, "<", cx0 - Math.round(b * 2f), py + 12, Theme.lerp(Theme.TEXT_DIM, Theme.accentLight(), b));
+            txtS(c, page.name.toUpperCase(), cx0 + 12, py + 12, Theme.TEXT, 2);
+            txt(c, page.desc, cx0 + 12, py + 25, Theme.TEXT_DIM);
             float en = hv("e" + page.id, page.enabled);
             int tx = px + W - 14 - 26, ty = py + 13;
             rr(c, tx, ty, 26, 12, Theme.lerp(Theme.OFF, Theme.accent(), en));
             rr(c, tx + 2 + Math.round(en * 14f), ty + 2, 8, 8, Theme.TEXT);
             return;
         }
-        txtS(c, tab.label.toUpperCase(), cx0, py + 15, Theme.TEXT, 2);
+        txtS(c, tab.label.toUpperCase(), cx0, py + 12, Theme.TEXT, 2);
+        txt(c, subtitle(), cx0, py + 25, Theme.TEXT_DIM);
         if (tab == Tab.MODS) {
             int bx = px + W - 14 - sbW, by = py + 9;
             boolean foc = search != null && search.isFocused();
@@ -337,11 +361,11 @@ public class LoyScreen extends Screen {
 
         Theme.icon(c, m.icon, x + w / 2 - 8, y + 10 - Math.round(hh * 2f), 2, col(Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, en)));
         int nw = textRenderer.getWidth(m.name);
-        txt(c, m.name, x + w / 2 - nw / 2, y + 32, Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, en));
+        txtD(c, m.name, x + w / 2 - nw / 2, y + 32, Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, en));
 
         int bh = 14;
         fill(c, x + 1, y + h - bh, x + w - 1, y + h, Theme.lerp(Theme.OFF, Theme.accent(), en));
-        String bt = m.enabled ? "ENABLED" : "DISABLED";
+        String bt = m.enabled ? "ВКЛЮЧЕНО" : "ВЫКЛЮЧЕНО";
         int bw = Theme.spacedWidth(textRenderer, bt, 1);
         txtS(c, bt, x + w / 2 - bw / 2, y + h - bh + 3, Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, en), 1);
 
@@ -361,12 +385,8 @@ public class LoyScreen extends Screen {
         scrollCur = LoyAnim.approach(scrollCur, scrollTarget, 14f, dt);
 
         if (list.isEmpty() && !accentRow) {
-            txt(c, "No settings for this module.", cx0, cy0 + 4, Theme.TEXT_DIM);
+            txt(c, "У этого модуля пока нет настроек.", cx0, cy0 + 4, Theme.TEXT_DIM);
             return;
-        }
-        if (page != null) {
-            // описание модуля под заголовком
-            txt(c, page.desc, cx0, py + 31, Theme.TEXT_DIM);
         }
 
         String owner = page != null ? page.id : tab.name();
@@ -382,7 +402,7 @@ public class LoyScreen extends Screen {
 
             if (i < list.size()) {
                 Setting s = list.get(i);
-                txt(c, s.name, cx0 + 10, y + 6, Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, 0.5f + 0.5f * hh));
+                txtD(c, s.name, cx0 + 10, y + 6, Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, 0.5f + 0.5f * hh));
                 if (s.kind == Setting.Kind.TOGGLE) {
                     s.anim = LoyAnim.approach(s.anim, s.on() ? 1f : 0f, 16f, dt);
                     int tx = cx0 + cw - 38, ty = y + 4;
@@ -398,7 +418,7 @@ public class LoyScreen extends Screen {
                     txt(c, v, cx0 + cw - 8 - textRenderer.getWidth(v), y + 6, Theme.TEXT_DIM);
                 }
             } else {
-                txt(c, "Accent color", cx0 + 10, y + 6, Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, 0.5f + 0.5f * hh));
+                txtD(c, "Цвет акцента", cx0 + 10, y + 6, Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, 0.5f + 0.5f * hh));
                 for (int k = 0; k < Theme.ACCENTS.length; k++) {
                     int sx = swatchX(k);
                     boolean sel = k == LoyConfig.accent;
@@ -427,22 +447,13 @@ public class LoyScreen extends Screen {
             la = ap;
             boolean exists = LoyConfig.slotExists(i + 1);
             rr(c, cx0, y, cw, SLOT_H - 6, Theme.CARD);
-            txt(c, "Slot " + (i + 1), cx0 + 10, y + 7, Theme.TEXT);
-            txt(c, exists ? "Saved" : "Empty", cx0 + 10, y + 19, exists ? Theme.accentLight() : Theme.TEXT_DIM);
-            button(c, cx0 + cw - 130, y + 9, 56, 16, "SAVE", "sv" + i, true, mx, my);
-            button(c, cx0 + cw - 68, y + 9, 56, 16, "LOAD", "ld" + i, exists, mx, my);
+            txtD(c, "Слот " + (i + 1), cx0 + 10, y + 7, Theme.TEXT);
+            txt(c, exists ? "Сохранён" : "Пусто", cx0 + 10, y + 19, exists ? Theme.accentLight() : Theme.TEXT_DIM);
+            button(c, cx0 + cw - 156, y + 9, 72, 16, "СОХРАНИТЬ", "sv" + i, true, mx, my);
+            button(c, cx0 + cw - 78, y + 9, 72, 16, "ЗАГРУЗИТЬ", "ld" + i, exists, mx, my);
             la = 1f;
         }
-        txt(c, "Autosave: config/3loyclient.properties", cx0, cy0 + 3 * SLOT_H + 4, Theme.TEXT_DIM);
-
-        if (toastT > 0f) {
-            la = LoyAnim.clamp01(toastT * 2f);
-            int tw = textRenderer.getWidth(toast) + 20;
-            int tx = cx0 + cw / 2 - tw / 2, ty = cy0 + ch - 22;
-            rr(c, tx, ty, tw, 18, Theme.accentDim());
-            txt(c, toast, tx + 10, ty + 5, Theme.TEXT);
-            la = 1f;
-        }
+        txt(c, "Автосохранение: config/3loyclient.properties", cx0, cy0 + 3 * SLOT_H + 4, Theme.TEXT_DIM);
     }
 
     private void button(DrawContext c, int x, int y, int w, int h, String label, String key, boolean enabled, int mx, int my) {
@@ -470,7 +481,12 @@ public class LoyScreen extends Screen {
                 }
             }
             if (inside(mx, my, px + 8, tabTop + tabs.length * TAB_STEP + 8, SIDE - 16, 20)) {
-                client.setScreen(new EditHudScreen());
+                if (client.player == null) {
+                    toast = "Правка HUD доступна только в мире";
+                    toastT = 2.2f;
+                } else {
+                    client.setScreen(new EditHudScreen());
+                }
                 return true;
             }
         }
@@ -478,14 +494,14 @@ public class LoyScreen extends Screen {
         boolean inContent = my >= cy0 && my < cy0 + ch && mx >= cx0 - 4 && mx < cx0 + cw + 4;
 
         if (page != null) {
-            if (btn == 0 && inside(mx, my, cx0 - 2, py + 9, 110, 20)) {
+            if (btn == 0 && inside(mx, my, cx0 - 2, py + 9, 130, 22)) {
                 page = null;
                 scrollTarget = 0;
                 scrollCur = 0;
                 pageT = 0;
                 return true;
             }
-            if (btn == 0 && inside(mx, my, px + W - 14 - 26 - 4, py + 9, 34, 20)) {
+            if (btn == 0 && inside(mx, my, px + W - 14 - 26 - 4, py + 9, 34, 22)) {
                 page.enabled = !page.enabled;
                 LoyConfig.save();
                 return true;
@@ -521,16 +537,16 @@ public class LoyScreen extends Screen {
         if (tab == Tab.CONFIGS && btn == 0 && inContent) {
             for (int i = 0; i < 3; i++) {
                 int y = cy0 + i * SLOT_H;
-                if (inside(mx, my, cx0 + cw - 130, y + 9, 56, 16)) {
-                    toast = LoyConfig.saveSlot(i + 1) ? "Saved to slot " + (i + 1) : "Could not save";
+                if (inside(mx, my, cx0 + cw - 156, y + 9, 72, 16)) {
+                    toast = LoyConfig.saveSlot(i + 1) ? "Сохранено в слот " + (i + 1) : "Не удалось сохранить";
                     toastT = 2.2f;
                     return true;
                 }
-                if (inside(mx, my, cx0 + cw - 68, y + 9, 56, 16)) {
+                if (inside(mx, my, cx0 + cw - 78, y + 9, 72, 16)) {
                     if (LoyConfig.slotExists(i + 1)) {
-                        toast = LoyConfig.loadSlot(i + 1) ? "Loaded slot " + (i + 1) : "Could not load";
+                        toast = LoyConfig.loadSlot(i + 1) ? "Загружен слот " + (i + 1) : "Не удалось загрузить";
                     } else {
-                        toast = "Slot " + (i + 1) + " is empty";
+                        toast = "Слот " + (i + 1) + " пуст";
                     }
                     toastT = 2.2f;
                     return true;

@@ -27,6 +27,7 @@ public class LoyClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         LoyConfig.load();
+        LoyTitle.register();
 
         openMenu = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.loyclient.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, CATEGORY));

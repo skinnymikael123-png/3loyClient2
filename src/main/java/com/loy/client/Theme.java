@@ -8,7 +8,7 @@ public final class Theme {
     private Theme() {}
 
     public static final int[] ACCENTS = {0xFFC4141F, 0xFFE0243C, 0xFF9B0E16, 0xFFFF3B3B};
-    public static final String[] ACCENT_NAMES = {"Crimson", "Ruby", "Blood", "Scarlet"};
+    public static final String[] ACCENT_NAMES = {"Багровый", "Рубиновый", "Кровавый", "Алый"};
 
     public static final int TEXT       = 0xFFF4ECEC;
     public static final int TEXT_DIM   = 0xFFA08C8E;

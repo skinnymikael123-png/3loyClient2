@@ -15,11 +15,11 @@ public final class LoyConfig {
 
     public static int accent = 0;
 
-    public static final Setting SHOW_HUD = Setting.toggle("showHud", "Show HUD", true);
-    public static final Setting SHADOW = Setting.toggle("shadow", "Text shadow", true);
-    public static final Setting HUD_BG = Setting.toggle("hudBg", "HUD background", true);
-    public static final Setting HUD_OPACITY = Setting.slider("hudOpacity", "HUD opacity", 20f, 100f, 5f, 70f);
-    public static final Setting MENU_ANIM = Setting.toggle("menuAnim", "Menu animations", true);
+    public static final Setting SHOW_HUD = Setting.toggle("showHud", "Показывать HUD", true);
+    public static final Setting SHADOW = Setting.toggle("shadow", "Тень у текста", true);
+    public static final Setting HUD_BG = Setting.toggle("hudBg", "Фон у HUD", true);
+    public static final Setting HUD_OPACITY = Setting.slider("hudOpacity", "Прозрачность HUD", 20f, 100f, 5f, 70f);
+    public static final Setting MENU_ANIM = Setting.toggle("menuAnim", "Анимации меню", true);
     public static final List<Setting> GLOBAL = List.of(SHOW_HUD, SHADOW, HUD_BG, HUD_OPACITY, MENU_ANIM);
 
     public static boolean showHud() { return SHOW_HUD.on(); }

@@ -53,7 +53,7 @@ public class EditHudScreen extends Screen {
         prevDown = down;
 
         // кнопка сброса
-        String resetLabel = "RESET POSITIONS";
+        String resetLabel = "СБРОСИТЬ ПОЗИЦИИ";
         int rw = textRenderer.getWidth(resetLabel) + 20, rh = 18;
         int rx = width / 2 - rw / 2, ry = 10;
         boolean rHover = inside(mx, my, rx, ry, rw, rh);
@@ -99,7 +99,7 @@ public class EditHudScreen extends Screen {
             Theme.text(c, textRenderer, m.name, m.x, ly, Theme.a(Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, h), e), true);
         }
 
-        String hint = "Drag modules to move them   |   ESC - back to menu";
+        String hint = "Перетаскивай модули мышкой   |   ESC — назад в меню";
         Theme.text(c, textRenderer, hint, width / 2 - textRenderer.getWidth(hint) / 2, height - 16, Theme.a(Theme.TEXT_DIM, e), true);
     }
 }
