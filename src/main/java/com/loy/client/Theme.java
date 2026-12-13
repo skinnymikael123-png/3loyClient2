@@ -2,6 +2,8 @@ package com.loy.client;
 
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 
 /** Тёмно-красная палитра и рисовалки 3loyClient. */
 public final class Theme {
@@ -56,14 +58,19 @@ public final class Theme {
         }
     }
 
+    /** Весь текст клиента — жирный. */
+    public static Text bold(String s) { return Text.literal(s).formatted(Formatting.BOLD); }
+
+    public static int width(TextRenderer tr, String s) { return tr.getWidth(bold(s)); }
+
     public static void text(DrawContext c, TextRenderer tr, String s, int x, int y, int color, boolean shadow) {
         if ((color >>> 24) < 8) return;
-        c.drawText(tr, s, x, y, color, shadow);
+        c.drawText(tr, bold(s), x, y, color, shadow);
     }
 
     public static int spacedWidth(TextRenderer tr, String s, int spacing) {
         int w = 0;
-        for (int i = 0; i < s.length(); i++) w += tr.getWidth(String.valueOf(s.charAt(i))) + spacing;
+        for (int i = 0; i < s.length(); i++) w += width(tr, String.valueOf(s.charAt(i))) + spacing;
         return Math.max(0, w - spacing);
     }
 
@@ -73,8 +80,8 @@ public final class Theme {
         int cx = x;
         for (int i = 0; i < s.length(); i++) {
             String ch = String.valueOf(s.charAt(i));
-            c.drawText(tr, ch, cx, y, color, shadow);
-            cx += tr.getWidth(ch) + spacing;
+            c.drawText(tr, bold(ch), cx, y, color, shadow);
+            cx += width(tr, ch) + spacing;
         }
     }
 

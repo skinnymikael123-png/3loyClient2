@@ -54,7 +54,7 @@ public class EditHudScreen extends Screen {
 
         // кнопка сброса
         String resetLabel = "СБРОСИТЬ ПОЗИЦИИ";
-        int rw = textRenderer.getWidth(resetLabel) + 20, rh = 18;
+        int rw = Theme.width(textRenderer, resetLabel) + 20, rh = 18;
         int rx = width / 2 - rw / 2, ry = 10;
         boolean rHover = inside(mx, my, rx, ry, rw, rh);
         float rh2 = hv("reset", rHover);
@@ -100,6 +100,6 @@ public class EditHudScreen extends Screen {
         }
 
         String hint = "Перетаскивай модули мышкой   |   ESC — назад в меню";
-        Theme.text(c, textRenderer, hint, width / 2 - textRenderer.getWidth(hint) / 2, height - 16, Theme.a(Theme.TEXT_DIM, e), true);
+        Theme.text(c, textRenderer, hint, width / 2 - Theme.width(textRenderer, hint) / 2, height - 16, Theme.a(Theme.TEXT_DIM, e), true);
     }
 }

@@ -264,7 +264,7 @@ public final class LoyHud {
 
     private static void box(DrawContext c, TextRenderer tr, LoyModule m, String label, String value) {
         float al = m.anim;
-        int w = tr.getWidth(label) + tr.getWidth(value) + 13;
+        int w = Theme.width(tr, label) + Theme.width(tr, value) + 13;
         int h = 13;
         m.w = w;
         m.h = h;
@@ -274,7 +274,7 @@ public final class LoyHud {
         Theme.rrect(c, x, y + 2, 2, h - 4, Theme.a(Theme.accent(), al));
         boolean sh = LoyConfig.shadow();
         Theme.text(c, tr, label, x + 6, y + 3, Theme.a(Theme.accentLight(), al), sh);
-        Theme.text(c, tr, value, x + 9 + tr.getWidth(label), y + 3, Theme.a(Theme.TEXT, al), sh);
+        Theme.text(c, tr, value, x + 9 + Theme.width(tr, label), y + 3, Theme.a(Theme.TEXT, al), sh);
     }
 
     private static void key(DrawContext c, TextRenderer tr, int x, int y, int w, int h, String label, float press, float al) {
@@ -283,7 +283,7 @@ public final class LoyHud {
         Theme.rrect(c, x, y, w, h, col);
         if (!label.isEmpty()) {
             int tc = Theme.a(Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, press), al);
-            Theme.text(c, tr, label, x + w / 2 - tr.getWidth(label) / 2, y + h / 2 - 4, tc, false);
+            Theme.text(c, tr, label, x + w / 2 - Theme.width(tr, label) / 2, y + h / 2 - 4, tc, false);
         } else {
             int lc = Theme.a(Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, press), al);
             c.fill(x + w / 2 - 10, y + h / 2, x + w / 2 + 10, y + h / 2 + 1, lc);
@@ -339,7 +339,7 @@ public final class LoyHud {
                 int pct = Math.max(0, (max - st.getDamage()) * 100 / Math.max(1, max));
                 int col = pct > 50 ? 0xFFE8E8E8 : (pct > 25 ? 0xFFFFC857 : 0xFFFF5555);
                 String s = pct + "%";
-                int tx = vert ? cx + 21 : cx + cw / 2 - tr.getWidth(s) / 2;
+                int tx = vert ? cx + 21 : cx + cw / 2 - Theme.width(tr, s) / 2;
                 int ty = vert ? cy + 5 : cy + 19;
                 Theme.text(c, tr, s, tx, ty, Theme.a(col, al), LoyConfig.shadow());
             }
@@ -366,7 +366,7 @@ public final class LoyHud {
             rows.add(new String[]{"Potion Effects", "0:00"});
         }
         int w = 0;
-        for (String[] r : rows) w = Math.max(w, tr.getWidth(r[0]) + tr.getWidth(r[1]) + 18);
+        for (String[] r : rows) w = Math.max(w, Theme.width(tr, r[0]) + Theme.width(tr, r[1]) + 18);
         int x = m.x - (int) ((1f - al) * 10f), y = m.y;
         boolean sh = LoyConfig.shadow();
         for (int i = 0; i < rows.size(); i++) {
@@ -375,7 +375,7 @@ public final class LoyHud {
             Theme.rrect(c, x, ry + 2, 2, 9, Theme.a(Theme.accent(), al));
             Theme.text(c, tr, rows.get(i)[0], x + 6, ry + 3, Theme.a(Theme.TEXT, al), sh);
             String t = rows.get(i)[1];
-            Theme.text(c, tr, t, x + w - 5 - tr.getWidth(t), ry + 3, Theme.a(Theme.accentLight(), al), sh);
+            Theme.text(c, tr, t, x + w - 5 - Theme.width(tr, t), ry + 3, Theme.a(Theme.accentLight(), al), sh);
         }
         m.w = w;
         m.h = rows.size() * 14 - 1;
@@ -402,7 +402,7 @@ public final class LoyHud {
         for (int k = 0; k < 4; k++) {
             if (!m.s(ids[k]).on()) continue;
             String s = String.valueOf(counts[k]);
-            int w = 20 + tr.getWidth(s) + 4;
+            int w = 20 + Theme.width(tr, s) + 4;
             Theme.rrect(c, cx, y, w, 18, bg(al));
             if (al > 0.6f) c.drawItem(icons[k], cx + 2, y + 1);
             int col = counts[k] > 0 ? Theme.TEXT : Theme.TEXT_DIM;

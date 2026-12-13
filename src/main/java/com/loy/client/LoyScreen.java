@@ -190,7 +190,7 @@ public class LoyScreen extends Screen {
 
         if (toastT > 0f) {
             la = LoyAnim.clamp01(toastT * 2f);
-            int tw = textRenderer.getWidth(toast) + 20;
+            int tw = Theme.width(textRenderer, toast) + 20;
             int tx = cx0 + cw / 2 - tw / 2, ty = py + H - 32;
             rr(c, tx, ty, tw, 18, Theme.accentDim());
             txtD(c, toast, tx + 10, ty + 5, Theme.TEXT);
@@ -205,12 +205,13 @@ public class LoyScreen extends Screen {
     // ---- боковая панель ----
 
     private void renderSidebar(DrawContext c, int mx, int my) {
-        int ly = py + 14;
-        txtS(c, "3LOY", px + 14, ly, Theme.accentLight(), 2);
-        txtS(c, "CLIENT", px + 14, ly + 11, Theme.TEXT, 3);
-        fill(c, px + 14, ly + 25, px + SIDE - 14, ly + 26, Theme.LINE);
+        int ly = py + 9;
+        Logo.emblem(c, px + 10, ly, 28, ga * la);
+        Logo.draw(c, "3LOY", px + 44, ly, 2, Theme.accentLight(), Theme.accent(), ga * la);
+        txtS(c, "CLIENT", px + 44, ly + 18, Theme.TEXT, 1);
+        fill(c, px + 10, ly + 33, px + SIDE - 10, ly + 34, Theme.LINE);
 
-        int tabTop = py + 44;
+        int tabTop = py + 48;
         Tab[] tabs = Tab.values();
         float targetY = tabTop + tab.ordinal() * TAB_STEP;
         if (selY < 0f) selY = targetY;
@@ -230,16 +231,16 @@ public class LoyScreen extends Screen {
         int ey = tabTop + tabs.length * TAB_STEP + 8;
         float eh = hv("edit", inside(mx, my, px + 8, ey, SIDE - 16, 20));
         rr(c, px + 8, ey, SIDE - 16, 20, Theme.lerp(Theme.CARD, Theme.accentDim(), eh));
-        txtS(c, "ПРАВКА HUD", px + 8 + (SIDE - 16) / 2 - Theme.spacedWidth(textRenderer, "ПРАВКА HUD", 1) / 2, ey + 6,
-                Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, eh), 1);
+        txtS(c, "ПРАВКА HUD", px + 8 + (SIDE - 16) / 2 - Theme.spacedWidth(textRenderer, "ПРАВКА HUD", 0) / 2, ey + 6,
+                Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, eh), 0);
 
         String nick = client != null && client.getSession() != null ? client.getSession().getUsername() : "Player";
         rr(c, px + 8, py + H - 30, SIDE - 16, 22, Theme.CARD);
         rr(c, px + 12, py + H - 26, 14, 14, Theme.accentDim());
         String letter = nick.isEmpty() ? "?" : nick.substring(0, 1).toUpperCase();
-        txt(c, letter, px + 19 - textRenderer.getWidth(letter) / 2, py + H - 23, Theme.TEXT);
+        txt(c, letter, px + 19 - Theme.width(textRenderer, letter) / 2, py + H - 23, Theme.TEXT);
         String shown = nick;
-        while (shown.length() > 1 && textRenderer.getWidth(shown) > SIDE - 46) shown = shown.substring(0, shown.length() - 1);
+        while (shown.length() > 1 && Theme.width(textRenderer, shown) > SIDE - 46) shown = shown.substring(0, shown.length() - 1);
         txt(c, shown, px + 31, py + H - 22, Theme.TEXT);
     }
 
@@ -360,7 +361,7 @@ public class LoyScreen extends Screen {
         fill(c, x + (w - lw) / 2, y, x + (w + lw) / 2, y + 1, Theme.accent());
 
         Theme.icon(c, m.icon, x + w / 2 - 8, y + 10 - Math.round(hh * 2f), 2, col(Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, en)));
-        int nw = textRenderer.getWidth(m.name);
+        int nw = Theme.width(textRenderer, m.name);
         txtD(c, m.name, x + w / 2 - nw / 2, y + 32, Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, en));
 
         int bh = 14;
@@ -415,7 +416,7 @@ public class LoyScreen extends Screen {
                     fill(c, trx, ty - 1, trx + fw, ty + 1, Theme.accent());
                     rr(c, trx + fw - 3, ty - 5, 6, 10, s == dragSlider ? Theme.accentLight() : Theme.TEXT);
                     String v = s.display();
-                    txt(c, v, cx0 + cw - 8 - textRenderer.getWidth(v), y + 6, Theme.TEXT_DIM);
+                    txt(c, v, cx0 + cw - 8 - Theme.width(textRenderer, v), y + 6, Theme.TEXT_DIM);
                 }
             } else {
                 txtD(c, "Цвет акцента", cx0 + 10, y + 6, Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, 0.5f + 0.5f * hh));
@@ -460,8 +461,8 @@ public class LoyScreen extends Screen {
         float hh = hv(key, enabled && inside(mx, my, x, y, w, h));
         int base = enabled ? Theme.accentDim() : Theme.OFF;
         rr(c, x, y, w, h, Theme.lerp(base, Theme.accent(), enabled ? hh : 0f));
-        int tw = Theme.spacedWidth(textRenderer, label, 1);
-        txtS(c, label, x + w / 2 - tw / 2, y + 4, enabled ? Theme.TEXT : Theme.TEXT_DIM, 1);
+        int tw = Theme.spacedWidth(textRenderer, label, 0);
+        txtS(c, label, x + w / 2 - tw / 2, y + 4, enabled ? Theme.TEXT : Theme.TEXT_DIM, 0);
     }
 
     // ------------------------------------------------------------ input
@@ -470,7 +471,7 @@ public class LoyScreen extends Screen {
     public boolean mouseClicked(Click click, boolean doubled) {
         double mx = click.x(), my = click.y();
         int btn = click.button();
-        int tabTop = py + 44;
+        int tabTop = py + 48;
         Tab[] tabs = Tab.values();
 
         if (btn == 0) {

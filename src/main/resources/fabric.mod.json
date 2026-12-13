@@ -3,17 +3,22 @@
   "id": "loyclient",
   "version": "${version}",
   "name": "3loyClient",
-  "description": "Visual client mod: HUD modules, dark red menu.",
-  "authors": ["3loy_Manax"],
+  "description": "Визуальный клиент: HUD-модули, свой главный экран, тёмно-красное меню.",
+  "authors": [
+    "3loy_Manax"
+  ],
   "license": "All-Rights-Reserved",
   "environment": "client",
   "entrypoints": {
-    "client": ["com.loy.client.LoyClient"]
+    "client": [
+      "com.loy.client.LoyClient"
+    ]
   },
   "depends": {
     "fabricloader": ">=0.16.0",
     "minecraft": "~1.21.11",
     "java": ">=21",
     "fabric-api": "*"
-  }
+  },
+  "icon": "assets/loyclient/icon.png"
 }
