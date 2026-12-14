@@ -1,11 +1,10 @@
-# 3loyClient v4 (Fabric, Minecraft 1.21.11)
+# 3loyClient v5 (Fabric, Minecraft 1.21.11)
 
 Меню — правый Shift. Зум — удерживать C (клавиши меняются в Управление → 3loyClient).
 
-## Модули (17)
-HUD: FPS, Coordinates, CPS, Clock, Ping, Speed, Direction, Memory, Reach,
-Keystrokes, Armor Status, Potion Effects, Item Counter.
-Utility: Zoom, Toggle Sprint. Visual: Fullbright, Crosshair.
+## Модули (11)
+HUD: FPS, Coordinates, CPS, Ping, Keystrokes, Armor Status, Potion Effects.
+Utility: Zoom (C), Toggle Sprint. Visual: Fullbright, Crosshair.
 
 ЛКМ по карточке — включить/выключить. ПКМ или значок «...» — настройки модуля.
 Edit HUD (слева в меню) — перетаскивать модули мышкой.
@@ -23,3 +22,10 @@ GitHub Actions (файл .github/workflows/build.yml, Gradle 9.2.0): залей 
 - Крупный логотип: эмблема «3» и пиксельная надпись 3LOY CLIENT (в меню и на главном экране).
 - Свой главный экран вместо ванильного: тёмный фон с частицами, плоские кнопки с анимацией, логотип, профиль и статистика.
 - Иконка мода (assets/loyclient/icon.png).
+
+## Что нового в v5
+- Оставлено 11 модулей, остальные убраны.
+- Armor Status: ячейки шире, жирное «100%» больше не наезжает на соседние.
+- Crosshair: чистый прицел, ванильный скрыт прозрачной текстурой (assets/minecraft/.../hud/crosshair.png).
+  Если модуль выключен, рисуется простой белый прицел.
+- Главное меню: свой список серверов (MOTD, онлайн, пинг, добавить/удалить, двойной клик — подключиться).

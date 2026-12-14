@@ -10,16 +10,12 @@ import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.util.hit.HitResult;
 import org.lwjgl.glfw.GLFW;
 
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
 import java.util.Locale;
 
-/** Вся логика и отрисовка HUD-модулей и функциональных модулей. */
+/** Логика и отрисовка HUD-модулей и функциональных модулей. */
 public final class LoyHud {
     private LoyHud() {}
 
@@ -30,14 +26,6 @@ public final class LoyHud {
     private static final ArrayDeque<Long> rClicks = new ArrayDeque<>();
     private static boolean lDown, rDown;
 
-    // скорость
-    private static double lastX, lastZ, speed;
-    private static boolean hasLast;
-
-    // reach
-    private static double lastReach = -1;
-    private static long lastReachAt;
-
     // зум и ночное зрение
     private static Integer origFov = null;
     private static float curFov;
@@ -46,34 +34,15 @@ public final class LoyHud {
     // анимация клавиш
     private static final float[] keyA = new float[7];
 
-    private static final DateTimeFormatter F24 = DateTimeFormatter.ofPattern("HH:mm");
-    private static final DateTimeFormatter F24S = DateTimeFormatter.ofPattern("HH:mm:ss");
-    private static final DateTimeFormatter F12 = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH);
-    private static final DateTimeFormatter F12S = DateTimeFormatter.ofPattern("hh:mm:ss a", Locale.ENGLISH);
-
     private static final EquipmentSlot[] ARMOR = {
         EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     private static final String[] ROMAN = {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
-
-    private static ItemStack[] icons;
 
     // ------------------------------------------------------------------ tick
 
     public static void tick(MinecraftClient mc) {
         PlayerEntity p = mc.player;
-        if (p == null) {
-            hasLast = false;
-            return;
-        }
-
-        // скорость
-        if (hasLast) {
-            double raw = Math.hypot(p.getX() - lastX, p.getZ() - lastZ) * 20.0;
-            speed += (raw - speed) * 0.3;
-        }
-        lastX = p.getX();
-        lastZ = p.getZ();
-        hasLast = true;
+        if (p == null) return;
 
         // авто-спринт
         if (LoyModule.get("sprint").enabled && mc.currentScreen == null
@@ -127,15 +96,6 @@ public final class LoyHud {
         }
     }
 
-    public static void onAttack() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        HitResult hr = mc.crosshairTarget;
-        if (mc.player != null && hr != null && hr.getType() == HitResult.Type.ENTITY) {
-            lastReach = hr.getPos().distanceTo(mc.player.getEyePos());
-            lastReachAt = System.currentTimeMillis();
-        }
-    }
-
     // ------------------------------------------------------------------ CPS
 
     private static void pollClicks(MinecraftClient mc) {
@@ -186,16 +146,10 @@ public final class LoyHud {
             case "fps" -> { m.x = 4; m.y = 4; }
             case "coords" -> { m.x = 4; m.y = 18; }
             case "cps" -> { m.x = 4; m.y = 32; }
-            case "clock" -> { m.x = 4; m.y = 46; }
-            case "ping" -> { m.x = 4; m.y = 60; }
-            case "speed" -> { m.x = 4; m.y = 74; }
-            case "direction" -> { m.x = 4; m.y = 88; }
-            case "memory" -> { m.x = 4; m.y = 102; }
-            case "reach" -> { m.x = 4; m.y = 116; }
-            case "keys" -> { m.x = 4; m.y = 136; }
-            case "armor" -> { m.x = sw - 92; m.y = sh / 2; }
+            case "ping" -> { m.x = 4; m.y = 46; }
+            case "keys" -> { m.x = 4; m.y = 66; }
+            case "armor" -> { m.x = sw - 150; m.y = sh / 2 - 20; }
             case "potion" -> { m.x = sw - 100; m.y = 4; }
-            case "items" -> { m.x = sw - 120; m.y = sh - 26; }
             default -> { m.x = 4; m.y = 4; }
         }
         m.placed = true;
@@ -216,11 +170,6 @@ public final class LoyHud {
                 if (m.s("right").on()) v += " | " + rClicks.size();
                 box(c, tr, m, "CPS", v);
             }
-            case "clock" -> {
-                boolean h24 = m.s("h24").on(), sec = m.s("seconds").on();
-                DateTimeFormatter f = h24 ? (sec ? F24S : F24) : (sec ? F12S : F12);
-                box(c, tr, m, "TIME", LocalTime.now().format(f));
-            }
             case "ping" -> {
                 int ping = 0;
                 if (mc.getNetworkHandler() != null) {
@@ -229,29 +178,9 @@ public final class LoyHud {
                 }
                 box(c, tr, m, "PING", ping + " ms");
             }
-            case "speed" -> {
-                boolean kmh = m.s("kmh").on();
-                box(c, tr, m, "SPEED", String.format(Locale.ROOT, "%.1f", speed * (kmh ? 3.6 : 1.0)) + (kmh ? " km/h" : " b/s"));
-            }
-            case "direction" -> {
-                double yaw = ((mc.player.getYaw() % 360.0) + 360.0) % 360.0;
-                String[] names = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
-                box(c, tr, m, "DIR", names[(int) Math.round(yaw / 45.0) % 8]);
-            }
-            case "memory" -> {
-                Runtime r = Runtime.getRuntime();
-                long used = (r.totalMemory() - r.freeMemory()) / 1048576L;
-                long max = r.maxMemory() / 1048576L;
-                box(c, tr, m, "RAM", used + "/" + max + " MB");
-            }
-            case "reach" -> {
-                boolean fresh = lastReach >= 0 && System.currentTimeMillis() - lastReachAt < 5000;
-                box(c, tr, m, "REACH", fresh ? String.format(Locale.ROOT, "%.2f", lastReach) : "-");
-            }
             case "keys" -> keystrokes(c, tr, mc, m, dt);
             case "armor" -> armor(c, tr, mc, m);
             case "potion" -> potions(c, tr, mc, m, editing);
-            case "items" -> itemCounter(c, tr, mc, m);
             default -> { }
         }
     }
@@ -321,31 +250,35 @@ public final class LoyHud {
         m.h = cy - 2;
     }
 
+    /** Броня: ячейки достаточно широкие, чтобы жирное «100%» не наезжало на соседние. */
     private static void armor(DrawContext c, TextRenderer tr, MinecraftClient mc, LoyModule m) {
         boolean dur = m.s("durability").on(), vert = m.s("vertical").on();
         float al = m.anim;
         int x = m.x - (int) ((1f - al) * 10f), y = m.y;
-        int cw = (dur && vert) ? 46 : 20;
-        int ch = (!vert && dur) ? 28 : 18;
+        int tw = Theme.width(tr, "100%");
+        int cw = vert ? (dur ? 22 + tw + 6 : 20) : (dur ? Math.max(22, tw + 8) : 20);
+        int ch = (!vert && dur) ? 30 : 18;
+        int gap = 3;
         for (int i = 0; i < 4; i++) {
-            int cx = vert ? x : x + i * (cw + 2);
-            int cy = vert ? y + i * (ch + 2) : y;
+            int cx = vert ? x : x + i * (cw + gap);
+            int cy = vert ? y + i * (ch + gap) : y;
             Theme.rrect(c, cx, cy, cw, ch, bg(al));
             ItemStack st = mc.player.getEquippedStack(ARMOR[i]);
             if (st.isEmpty()) continue;
-            if (al > 0.6f) c.drawItem(st, cx + 2, cy + 1);
+            int ix = vert ? cx + 2 : cx + (cw - 16) / 2;
+            if (al > 0.6f) c.drawItem(st, ix, cy + 1);
             if (dur && st.isDamageable()) {
                 int max = st.getMaxDamage();
                 int pct = Math.max(0, (max - st.getDamage()) * 100 / Math.max(1, max));
                 int col = pct > 50 ? 0xFFE8E8E8 : (pct > 25 ? 0xFFFFC857 : 0xFFFF5555);
                 String s = pct + "%";
-                int tx = vert ? cx + 21 : cx + cw / 2 - Theme.width(tr, s) / 2;
+                int tx = vert ? cx + 22 : cx + cw / 2 - Theme.width(tr, s) / 2;
                 int ty = vert ? cy + 5 : cy + 19;
                 Theme.text(c, tr, s, tx, ty, Theme.a(col, al), LoyConfig.shadow());
             }
         }
-        m.w = vert ? cw : 4 * cw + 6;
-        m.h = vert ? 4 * ch + 6 : ch;
+        m.w = vert ? cw : 4 * cw + 3 * gap;
+        m.h = vert ? 4 * ch + 3 * gap : ch;
     }
 
     private static String roman(int n) { return n >= 0 && n < ROMAN.length ? ROMAN[n] : String.valueOf(n); }
@@ -381,64 +314,42 @@ public final class LoyHud {
         m.h = rows.size() * 14 - 1;
     }
 
-    private static void itemCounter(DrawContext c, TextRenderer tr, MinecraftClient mc, LoyModule m) {
-        if (icons == null) {
-            icons = new ItemStack[]{
-                new ItemStack(Items.TOTEM_OF_UNDYING), new ItemStack(Items.GOLDEN_APPLE),
-                new ItemStack(Items.ENDER_PEARL), new ItemStack(Items.END_CRYSTAL)};
-        }
-        String[] ids = {"totem", "gapple", "pearl", "crystal"};
-        net.minecraft.item.Item[] items = {Items.TOTEM_OF_UNDYING, Items.GOLDEN_APPLE, Items.ENDER_PEARL, Items.END_CRYSTAL};
-        int[] counts = new int[4];
-        var inv = mc.player.getInventory();
-        for (int i = 0; i < inv.size(); i++) {
-            ItemStack st = inv.getStack(i);
-            if (st.isEmpty()) continue;
-            for (int k = 0; k < 4; k++) if (st.isOf(items[k])) counts[k] += st.getCount();
-        }
-        float al = m.anim;
-        int x = m.x - (int) ((1f - al) * 10f), y = m.y;
-        int cx = x;
-        for (int k = 0; k < 4; k++) {
-            if (!m.s(ids[k]).on()) continue;
-            String s = String.valueOf(counts[k]);
-            int w = 20 + Theme.width(tr, s) + 4;
-            Theme.rrect(c, cx, y, w, 18, bg(al));
-            if (al > 0.6f) c.drawItem(icons[k], cx + 2, y + 1);
-            int col = counts[k] > 0 ? Theme.TEXT : Theme.TEXT_DIM;
-            Theme.text(c, tr, s, cx + 21, y + 5, Theme.a(col, al), LoyConfig.shadow());
-            cx += w + 3;
-        }
-        m.w = Math.max(20, cx - x - 3);
-        m.h = 18;
-    }
-
     // ------------------------------------------------------------------ crosshair
 
+    /** Рисует прицел. Если модуль выключен — простой белый прицел (ванильный скрыт прозрачной текстурой). */
     public static void crosshair(DrawContext c) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (!mc.options.getPerspective().isFirstPerson()) return;
+        if (mc.options.hudHidden || !mc.options.getPerspective().isFirstPerson()) return;
         Window w = mc.getWindow();
         int cx = w.getScaledWidth() / 2, cy = w.getScaledHeight() / 2;
-        LoyModule m = LoyModule.get("crosshair");
-        int size = (int) m.s("size").value, gap = (int) m.s("gap").value, th = (int) m.s("thickness").value;
-        int col = m.s("accent").on() ? Theme.accent() : 0xFFFFFFFF;
-        int x0 = cx - th / 2, x1 = x0 + th, y0 = cy - th / 2, y1 = y0 + th;
-        int shade = 0x99000000;
 
-        // тень-обводка
-        c.fill(x0 - 1, cy - gap - size - 1, x1 + 1, cy - gap + 1, shade);
-        c.fill(x0 - 1, cy + gap - 1, x1 + 1, cy + gap + size + 1, shade);
-        c.fill(cx - gap - size - 1, y0 - 1, cx - gap + 1, y1 + 1, shade);
-        c.fill(cx + gap - 1, y0 - 1, cx + gap + size + 1, y1 + 1, shade);
-        // линии
-        c.fill(x0, cy - gap - size, x1, cy - gap, col);
-        c.fill(x0, cy + gap, x1, cy + gap + size, col);
-        c.fill(cx - gap - size, y0, cx - gap, y1, col);
-        c.fill(cx + gap, y0, cx + gap + size, y1, col);
-        if (m.s("dot").on()) {
-            c.fill(x0 - 1, y0 - 1, x1 + 1, y1 + 1, shade);
-            c.fill(x0, y0, x1, y1, col);
+        LoyModule m = LoyModule.get("crosshair");
+        int size = 6, gap = 0, th = 1, col = 0xFFFFFFFF;
+        boolean dot = false, outline = true;
+        if (m.enabled) {
+            size = (int) m.s("size").value;
+            gap = (int) m.s("gap").value;
+            th = (int) m.s("thickness").value;
+            dot = m.s("dot").on();
+            outline = m.s("outline").on();
+            col = m.s("accent").on() ? Theme.accent() : 0xFFFFFFFF;
         }
+
+        int x0 = cx - th / 2, x1 = x0 + th, y0 = cy - th / 2, y1 = y0 + th;
+        int[][] arms = {
+            {x0, y0 - gap - size, x1, y0 - gap},
+            {x0, y1 + gap, x1, y1 + gap + size},
+            {x0 - gap - size, y0, x0 - gap, y1},
+            {x1 + gap, y0, x1 + gap + size, y1}
+        };
+        boolean center = dot || gap == 0;
+
+        if (outline) {
+            int shade = Theme.a(0xFF000000, 0.5f);
+            for (int[] a : arms) c.fill(a[0] - 1, a[1] - 1, a[2] + 1, a[3] + 1, shade);
+            if (center) c.fill(x0 - 1, y0 - 1, x1 + 1, y1 + 1, shade);
+        }
+        for (int[] a : arms) c.fill(a[0], a[1], a[2], a[3], col);
+        if (center) c.fill(x0, y0, x1, y1, col);
     }
 }

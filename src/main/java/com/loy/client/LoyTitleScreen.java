@@ -3,7 +3,6 @@ package com.loy.client;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.gui.screen.option.OptionsScreen;
 import net.minecraft.client.gui.screen.world.SelectWorldScreen;
 import net.minecraft.text.Text;
@@ -57,7 +56,7 @@ public class LoyTitleScreen extends Screen {
                 () -> client.setScreen(new SelectWorldScreen(this)));
         y += bh + gap;
         add("mp", "СЕТЕВАЯ ИГРА", x, y, bw, bh, false,
-                () -> client.setScreen(new MultiplayerScreen(this)));
+                () -> client.setScreen(new LoyServersScreen(this)));
         y += bh + gap;
         add("loy", "МЕНЮ КЛИЕНТА", x, y, bw, bh, true,
                 () -> client.setScreen(new LoyScreen()));
@@ -99,50 +98,7 @@ public class LoyTitleScreen extends Screen {
     public void render(DrawContext c, int mx, int my, float delta) {
         dt = clock.dt();
         t += dt;
-        long ms = System.currentTimeMillis();
-        int accent = Theme.accent();
-
-        // фон: тёмный вертикальный градиент
-        for (int yy = 0; yy < height; yy += 2) {
-            c.fill(0, yy, width, yy + 2, Theme.lerp(0xFF070304, 0xFF1D0709, yy / (float) height));
-        }
-        // красное свечение снизу
-        int gh = Math.min(110, height / 2);
-        for (int i = 0; i < gh; i++) {
-            float k = i / (float) gh;
-            c.fill(0, height - gh + i, width, height - gh + i + 1, Theme.a(accent, 0.34f * k * k));
-        }
-        // виньетка по бокам
-        int vw = Math.min(60, width / 6);
-        for (int i = 0; i < vw; i++) {
-            float k = 1f - i / (float) vw;
-            int col = Theme.a(0xFF000000, 0.55f * k * k);
-            c.fill(i, 0, i + 1, height, col);
-            c.fill(width - i - 1, 0, width - i, height, col);
-        }
-        // плавающие частицы
-        for (int i = 0; i < 42; i++) {
-            double seed = i * 12.9898;
-            float fx = frac(Math.sin(seed) * 43758.5453);
-            float fy = frac(Math.sin(seed * 1.7) * 12345.678);
-            float spd = 6f + 16f * frac(Math.sin(seed * 2.3) * 999.1);
-            int sz = 1 + (i % 3);
-            float x = fx * width + (float) Math.sin(ms / 1600.0 + i) * 8f;
-            float y = (((fy * height - (ms / 1000f) * spd) % height) + height) % height;
-            float tw = 0.5f + 0.5f * (float) Math.sin(ms / 700.0 + i * 1.3);
-            int px = (int) x, py = (int) y;
-            c.fill(px, py, px + sz, py + sz, Theme.a(Theme.accentLight(), (0.10f + 0.35f * tw) * (y / height * 0.6f + 0.4f)));
-        }
-
-        // верхняя линия с бегущим бликом
-        Theme.gradH(c, 0, 0, width, 1, accent, Theme.a(accent, 0f));
-        int seg = 100;
-        int sx = (int) (((ms % 3600L) / 3600f) * (width + seg)) - seg;
-        for (int i = 0; i < seg; i++) {
-            int x = sx + i;
-            if (x < 0 || x >= width) continue;
-            c.fill(x, 0, x + 1, 1, Theme.a(Theme.accentLight(), 1f - Math.abs(2f * i / seg - 1f)));
-        }
+        Backdrop.render(c, width, height);
 
         float intro = LoyConfig.menuAnim() ? LoyAnim.easeOut(t / 0.6f) : 1f;
         drawLogo(c, intro);
@@ -188,19 +144,7 @@ public class LoyTitleScreen extends Screen {
     }
 
     private void drawStats(DrawContext c) {
-        int y = 8;
-        if (LoyModule.get("fps").enabled) y = statBox(c, y, "FPS", String.valueOf(client.getCurrentFps()));
-        if (LoyModule.get("memory").enabled) {
-            Runtime r = Runtime.getRuntime();
-            long used = (r.totalMemory() - r.freeMemory()) / 1048576L;
-            y = statBox(c, y, "RAM", used + "/" + (r.maxMemory() / 1048576L) + " MB");
-        }
-        LoyModule clockM = LoyModule.get("clock");
-        if (clockM.enabled) {
-            boolean h24 = clockM.s("h24").on(), sec = clockM.s("seconds").on();
-            DateTimeFormatter f = h24 ? (sec ? F24S : F24) : (sec ? F12S : F12);
-            statBox(c, y, "TIME", LocalTime.now().format(f));
-        }
+        if (LoyModule.get("fps").enabled) statBox(c, 8, "FPS", String.valueOf(client.getCurrentFps()));
     }
 
     private int statBox(DrawContext c, int y, String label, String value) {
