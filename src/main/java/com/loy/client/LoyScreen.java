@@ -133,6 +133,7 @@ public class LoyScreen extends Screen {
     @Override
     public void render(DrawContext c, int mx, int my, float delta) {
         dt = clock.dt();
+        Theme.prepare(c);
         openT = LoyConfig.menuAnim() ? Math.min(1f, openT + dt * 4.5f) : 1f;
         ga = LoyAnim.easeOut(openT);
         la = 1f;

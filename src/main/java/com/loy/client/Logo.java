@@ -65,8 +65,12 @@ public final class Logo {
 
     /** Эмблема: квадрат с фиолетово-синим градиентом и белой линией пульса. */
     public static void emblem(DrawContext c, int x, int y, int size, float alpha) {
+        emblem(c, x, y, size, alpha, true);
+    }
+
+    public static void emblem(DrawContext c, int x, int y, int size, float alpha, boolean glow) {
         float pulse = 0.5f + 0.5f * (float) Math.sin(System.currentTimeMillis() / 650.0);
-        Theme.rrect(c, x - 3, y - 3, size + 6, size + 6, Theme.a(Theme.accent(), (0.14f + 0.20f * pulse) * alpha));
+        if (glow) Theme.rrect(c, x - 3, y - 3, size + 6, size + 6, Theme.a(Theme.accent(), (0.14f + 0.20f * pulse) * alpha));
         for (int r = 0; r < size; r++) {
             int col = Theme.a(Theme.lerp(Theme.accent(), Theme.accent2(), r / (float) Math.max(1, size - 1)), alpha);
             int ins = (r == 0 || r == size - 1) ? 1 : 0;

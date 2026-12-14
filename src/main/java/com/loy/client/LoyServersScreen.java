@@ -165,6 +165,7 @@ public class LoyServersScreen extends Screen {
     @Override
     public void render(DrawContext c, int mx, int my, float delta) {
         dt = clock.dt();
+        Theme.prepare(c);
         t += dt;
         toastT = Math.max(0f, toastT - dt);
         btns.clear();

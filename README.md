@@ -1,10 +1,12 @@
-# 3loyClient v7 (Fabric, Minecraft 1.21.11)
+# 3loyClient v8 (Fabric, Minecraft 1.21.11)
 
 Меню — правый Shift. Зум — удерживать C (клавиши меняются в Управление → 3loyClient).
 
-## Модули (11)
-HUD: FPS, Coordinates, CPS, Ping, Keystrokes, Armor Status, Potion Effects.
+## Модули (8)
+HUD: HUB, Keystrokes, Armor Status, Potion Effects.
 Utility: Zoom (C), Toggle Sprint. Visual: Fullbright, Crosshair.
+
+HUB — одна строка-«таблетка»: логотип | название | IP сервера | ping | FPS (CPS и координаты включаются в настройках).
 
 ЛКМ по карточке — включить/выключить. ПКМ или значок «...» — настройки модуля.
 Edit HUD (слева в меню) — перетаскивать модули мышкой.
@@ -33,3 +35,7 @@ GitHub Actions (файл .github/workflows/build.yml, Gradle 9.2.0): залей 
 ## Что нового в v6-v7
 - Фиолетово-сине-чёрная тема, новый логотип (пульс) и иконка мода.
 - HUD: компактные панели, мелкий жирный текст, градиентные линии.
+
+## v8
+- Модуль HUB объединил FPS, Ping, CPS и Coordinates в одну плашку и показывает IP сервера.
+- Мелкий жирный текст используется во всём клиенте, включая главное меню.

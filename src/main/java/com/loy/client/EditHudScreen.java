@@ -43,6 +43,7 @@ public class EditHudScreen extends Screen {
     @Override
     public void render(DrawContext c, int mx, int my, float delta) {
         dt = clock.dt();
+        Theme.prepare(c);
         openT = Math.min(1f, openT + dt * 4f);
         float e = LoyAnim.easeOut(openT);
         c.fill(0, 0, width, height, Theme.a(0xFF000000, 0.45f * e));

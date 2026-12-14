@@ -76,27 +76,43 @@ public final class Theme {
     /** Весь текст клиента — жирный. */
     public static Text bold(String s) { return Text.literal(s).formatted(Formatting.BOLD); }
 
-    public static int width(TextRenderer tr, String s) { return tr.getWidth(bold(s)); }
+    private static float widthF(TextRenderer tr, String s) { return tr.getWidth(bold(s)) * hudScale(); }
 
+    /** Ширина текста в том размере, в котором он рисуется. */
+    public static int width(TextRenderer tr, String s) { return Math.round(widthF(tr, s)); }
+
+    /** Мелкий жирный текст. Y — верх строки обычного размера: мелкий текст центрируется на том же месте. */
     public static void text(DrawContext c, TextRenderer tr, String s, int x, int y, int color, boolean shadow) {
         if ((color >>> 24) < 8) return;
-        c.drawText(tr, bold(s), x, y, color, shadow);
+        textS(c, tr, s, x, y + 9f * (1f - hudScale()) / 2f, color, shadow);
     }
 
     public static int spacedWidth(TextRenderer tr, String s, int spacing) {
-        int w = 0;
-        for (int i = 0; i < s.length(); i++) w += width(tr, String.valueOf(s.charAt(i))) + spacing;
-        return Math.max(0, w - spacing);
+        float w = 0;
+        for (int i = 0; i < s.length(); i++) w += widthF(tr, String.valueOf(s.charAt(i))) + spacing;
+        return Math.max(0, Math.round(w - spacing));
     }
 
     /** Текст с разрядкой между буквами — для заголовков. */
     public static void spaced(DrawContext c, TextRenderer tr, String s, int x, int y, int color, int spacing, boolean shadow) {
         if ((color >>> 24) < 8) return;
-        int cx = x;
+        float cx = x;
+        float yy = y + 9f * (1f - hudScale()) / 2f;
         for (int i = 0; i < s.length(); i++) {
             String ch = String.valueOf(s.charAt(i));
-            c.drawText(tr, bold(ch), cx, y, color, shadow);
-            cx += width(tr, ch) + spacing;
+            textS(c, tr, ch, cx, yy, color, shadow);
+            cx += widthF(tr, ch) + spacing;
+        }
+    }
+
+    /** Плашка со скруглёнными концами («таблетка»). */
+    public static void pill(DrawContext c, int x, int y, int w, int h, int color) {
+        if (w <= 0 || h <= 0 || (color >>> 24) == 0) return;
+        float r = h / 2f;
+        for (int i = 0; i < h; i++) {
+            float dy = i + 0.5f - r;
+            int inset = Math.round(r - (float) Math.sqrt(Math.max(0f, r * r - dy * dy)));
+            c.fill(x + inset, y + i, x + w - inset, y + i + 1, color);
         }
     }
 
@@ -125,7 +141,7 @@ public final class Theme {
     /** Масштаб мелкого текста HUD. Если матрицу получить не удалось — обычный размер. */
     public static float hudScale() { return mOk ? 0.75f : 1f; }
 
-    public static int widthS(TextRenderer tr, String s) { return Math.round(width(tr, s) * hudScale()); }
+    public static int widthS(TextRenderer tr, String s) { return width(tr, s); }
 
     public static void textS(DrawContext c, TextRenderer tr, String s, float x, float y, int color, boolean shadow) {
         if ((color >>> 24) < 8) return;

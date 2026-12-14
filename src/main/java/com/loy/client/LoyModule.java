@@ -83,12 +83,15 @@ public final class LoyModule {
         "...##...", "...##...", "...##...", "########", "########", "...##...", "...##...", "...##..."};
 
     public static final List<LoyModule> ALL = List.of(
-        new LoyModule("fps", "FPS", "Кадры в секунду", Cat.HUD, I_BARS, 1, true),
-        new LoyModule("coords", "Coordinates", "Твои координаты XYZ", Cat.HUD, I_PIN, 1, true,
-            Setting.toggle("decimals", "Показывать дробную часть", false)),
-        new LoyModule("cps", "CPS", "Клики в секунду", Cat.HUD, I_MOUSE, 1, true,
-            Setting.toggle("right", "Показывать правую кнопку", false)),
-        new LoyModule("ping", "Ping", "Задержка до сервера", Cat.HUD, I_WIFI, 1, false),
+        new LoyModule("hub", "HUB", "FPS, пинг, IP сервера и название клиента в одной строке", Cat.HUD, I_BARS, 1, true,
+            Setting.toggle("logo", "Логотип", true),
+            Setting.toggle("name", "Название клиента", true),
+            Setting.toggle("server", "IP сервера", true),
+            Setting.toggle("ping", "Пинг", true),
+            Setting.toggle("fps", "FPS", true),
+            Setting.toggle("cps", "CPS", false),
+            Setting.toggle("coords", "Координаты", false),
+            Setting.toggle("decimals", "Дробные координаты", false)),
         new LoyModule("keys", "Keystrokes", "WASD, кнопки мыши и пробел", Cat.HUD, I_KEYS, 2, true,
             Setting.toggle("mouse", "Кнопки мыши", true),
             Setting.toggle("space", "Пробел", true)),

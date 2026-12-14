@@ -97,6 +97,7 @@ public class LoyTitleScreen extends Screen {
     @Override
     public void render(DrawContext c, int mx, int my, float delta) {
         dt = clock.dt();
+        Theme.prepare(c);
         t += dt;
         Backdrop.render(c, width, height);
 
@@ -144,7 +145,12 @@ public class LoyTitleScreen extends Screen {
     }
 
     private void drawStats(DrawContext c) {
-        if (LoyModule.get("fps").enabled) statBox(c, 8, "FPS", String.valueOf(client.getCurrentFps()));
+        LoyModule hub = LoyModule.get("hub");
+        if (!hub.enabled) return;
+        List<String[]> segs = new ArrayList<>();
+        if (hub.s("name").on()) segs.add(new String[]{"3loyClient", ""});
+        if (hub.s("fps").on()) segs.add(new String[]{String.valueOf(client.getCurrentFps()), "FPS"});
+        LoyHud.drawPill(c, textRenderer, 8, 8, segs, hub.s("logo").on(), 1f);
     }
 
     private int statBox(DrawContext c, int y, String label, String value) {

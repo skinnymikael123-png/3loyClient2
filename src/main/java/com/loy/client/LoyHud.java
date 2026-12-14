@@ -4,6 +4,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.client.network.ServerInfo;
 import net.minecraft.client.util.Window;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -13,6 +14,8 @@ import net.minecraft.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /** Логика и отрисовка HUD-модулей и функциональных модулей. */
@@ -144,41 +147,18 @@ public final class LoyHud {
     private static void placeDefaults(LoyModule m, int sw, int sh) {
         if (m.placed) return;
         switch (m.id) {
-            case "fps" -> { m.x = 4; m.y = 4; }
-            case "coords" -> { m.x = 4; m.y = 18; }
-            case "cps" -> { m.x = 4; m.y = 32; }
-            case "ping" -> { m.x = 4; m.y = 46; }
-            case "keys" -> { m.x = 4; m.y = 66; }
+            case "hub" -> { m.x = 6; m.y = 6; }
+            case "keys" -> { m.x = 6; m.y = 28; }
             case "armor" -> { m.x = sw - 150; m.y = sh / 2 - 20; }
-            case "potion" -> { m.x = sw - 100; m.y = 4; }
-            default -> { m.x = 4; m.y = 4; }
+            case "potion" -> { m.x = sw - 100; m.y = 6; }
+            default -> { m.x = 6; m.y = 6; }
         }
         m.placed = true;
     }
 
     private static void drawModule(DrawContext c, TextRenderer tr, MinecraftClient mc, LoyModule m, float dt, boolean editing) {
         switch (m.id) {
-            case "fps" -> box(c, tr, m, "FPS", String.valueOf(mc.getCurrentFps()));
-            case "coords" -> {
-                PlayerEntity p = mc.player;
-                String v = m.s("decimals").on()
-                        ? String.format(Locale.ROOT, "%.1f %.1f %.1f", p.getX(), p.getY(), p.getZ())
-                        : (int) Math.floor(p.getX()) + " " + (int) Math.floor(p.getY()) + " " + (int) Math.floor(p.getZ());
-                box(c, tr, m, "XYZ", v);
-            }
-            case "cps" -> {
-                String v = String.valueOf(lClicks.size());
-                if (m.s("right").on()) v += " | " + rClicks.size();
-                box(c, tr, m, "CPS", v);
-            }
-            case "ping" -> {
-                int ping = 0;
-                if (mc.getNetworkHandler() != null) {
-                    PlayerListEntry e = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
-                    if (e != null) ping = e.getLatency();
-                }
-                box(c, tr, m, "PING", ping + " ms");
-            }
+            case "hub" -> hub(c, tr, mc, m);
             case "keys" -> keystrokes(c, tr, mc, m, dt);
             case "armor" -> armor(c, tr, mc, m);
             case "potion" -> potions(c, tr, mc, m, editing);
@@ -206,18 +186,95 @@ public final class LoyHud {
     /** Y для вертикального центрирования мелкого текста внутри блока высотой h. */
     private static float ty(int y, int h) { return y + (h - 9f * Theme.hudScale()) / 2f; }
 
-    private static void box(DrawContext c, TextRenderer tr, LoyModule m, String label, String value) {
-        float al = m.anim;
-        int h = Theme.hudScale() < 1f ? 11 : 13;
-        int w = Theme.widthS(tr, label) + Theme.widthS(tr, value) + 15;
-        m.w = w;
-        m.h = h;
-        int x = m.x - (int) ((1f - al) * 10f);
-        int y = m.y;
-        panel(c, x, y, w, h, al);
+    // ---- HUB: одна строка-«таблетка» ----
+
+    private static int hubHeight() { return Theme.hudScale() < 1f ? 14 : 16; }
+
+    private static String fitIp(String s) { return s.length() > 26 ? s.substring(0, 24) + ".." : s; }
+
+    /** Собирает значения для HUB по настройкам модуля. Каждый элемент: {значение, единица}. */
+    private static List<String[]> hubSegments(MinecraftClient mc, LoyModule m) {
+        List<String[]> segs = new ArrayList<>();
+        if (m.s("name").on()) segs.add(new String[]{"3loyClient", ""});
+        if (m.s("server").on()) {
+            ServerInfo si = mc.getCurrentServerEntry();
+            segs.add(new String[]{si != null ? fitIp(si.address) : "Одиночная игра", ""});
+        }
+        if (m.s("ping").on()) {
+            int ping = 0;
+            if (mc.getNetworkHandler() != null && mc.player != null) {
+                PlayerListEntry e = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
+                if (e != null) ping = e.getLatency();
+            }
+            segs.add(new String[]{String.valueOf(ping), "ms"});
+        }
+        if (m.s("fps").on()) segs.add(new String[]{String.valueOf(mc.getCurrentFps()), "FPS"});
+        if (m.s("cps").on()) segs.add(new String[]{String.valueOf(lClicks.size()), "CPS"});
+        if (m.s("coords").on() && mc.player != null) {
+            PlayerEntity p = mc.player;
+            String v = m.s("decimals").on()
+                    ? String.format(Locale.ROOT, "%.1f %.1f %.1f", p.getX(), p.getY(), p.getZ())
+                    : (int) Math.floor(p.getX()) + " " + (int) Math.floor(p.getY()) + " " + (int) Math.floor(p.getZ());
+            segs.add(new String[]{v, ""});
+        }
+        return segs;
+    }
+
+    private static int segWidth(TextRenderer tr, String[] s) {
+        return Theme.widthS(tr, s[1].isEmpty() ? s[0] : s[0] + " " + s[1]);
+    }
+
+    public static int pillWidth(TextRenderer tr, List<String[]> segs, boolean logo) {
+        int h = hubHeight();
+        int w = 6;
+        if (logo) w += (h - 6) + 5;
+        for (int i = 0; i < segs.size(); i++) {
+            w += segWidth(tr, segs.get(i));
+            if (i < segs.size() - 1) w += 9;
+        }
+        return w + 6;
+    }
+
+    /** Рисует плашку: [логотип] значение | значение | значение. Используется и в игре, и на главном экране. */
+    public static void drawPill(DrawContext c, TextRenderer tr, int x, int y, List<String[]> segs, boolean logo, float al) {
+        int h = hubHeight();
+        int w = pillWidth(tr, segs, logo);
+        float bgA = Math.max(0.55f, LoyConfig.hudBg() ? LoyConfig.opacity() : 0.4f);
+        Theme.pill(c, x, y, w, h, Theme.a(Theme.accent(), 0.30f * al));
+        Theme.pill(c, x + 1, y + 1, w - 2, h - 2, Theme.a(Theme.BG, bgA * al));
+
+        int cx = x + 6;
+        if (logo) {
+            Logo.emblem(c, cx - 1, y + 3, h - 6, al, false);
+            cx += (h - 6) + 5;
+        }
+        float ty = ty(y, h);
         boolean sh = LoyConfig.shadow();
-        Theme.textS(c, tr, label, x + 6, ty(y, h), Theme.a(Theme.accentLight(), al), sh);
-        Theme.textS(c, tr, value, x + 9 + Theme.widthS(tr, label), ty(y, h), Theme.a(Theme.TEXT, al), sh);
+        for (int i = 0; i < segs.size(); i++) {
+            String[] s = segs.get(i);
+            Theme.textS(c, tr, s[0], cx, ty, Theme.a(Theme.TEXT, al), sh);
+            if (!s[1].isEmpty()) {
+                int vw = Theme.widthS(tr, s[0] + " ");
+                Theme.textS(c, tr, s[1], cx + vw, ty, Theme.a(Theme.accentLight(), al), sh);
+            }
+            cx += segWidth(tr, s);
+            if (i < segs.size() - 1) {
+                cx += 4;
+                c.fill(cx, y + 3, cx + 1, y + h - 3, Theme.a(Theme.TEXT_DIM, 0.35f * al));
+                cx += 5;
+            }
+        }
+    }
+
+    private static void hub(DrawContext c, TextRenderer tr, MinecraftClient mc, LoyModule m) {
+        float al = m.anim;
+        List<String[]> segs = hubSegments(mc, m);
+        boolean logo = m.s("logo").on();
+        if (segs.isEmpty() && !logo) { m.w = 0; m.h = 0; return; }
+        m.w = pillWidth(tr, segs, logo);
+        m.h = hubHeight();
+        int x = m.x - (int) ((1f - al) * 10f);
+        drawPill(c, tr, x, m.y, segs, logo, al);
     }
 
     private static void key(DrawContext c, TextRenderer tr, int x, int y, int w, int h, String label, float press, float al) {
