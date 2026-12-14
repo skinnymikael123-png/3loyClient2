@@ -165,7 +165,7 @@ public class LoyScreen extends Screen {
 
         // верхняя линия с бегущим бликом
         int gx = px + SIDE + 1, gw = W - SIDE - 2;
-        Theme.gradH(c, gx, py, gw, 1, col(Theme.accent()), col(Theme.a(Theme.accent(), 0f)));
+        Theme.gradH(c, gx, py, gw, 1, col(Theme.accent()), col(Theme.accent2()));
         int seg = 70;
         int sx = gx + (int) (((System.currentTimeMillis() % 3200L) / 3200f) * (gw + seg)) - seg;
         for (int i = 0; i < seg; i++) {
@@ -207,7 +207,7 @@ public class LoyScreen extends Screen {
     private void renderSidebar(DrawContext c, int mx, int my) {
         int ly = py + 9;
         Logo.emblem(c, px + 10, ly, 28, ga * la);
-        Logo.draw(c, "3LOY", px + 44, ly, 2, Theme.accentLight(), Theme.accent(), ga * la);
+        Logo.draw(c, "3LOY", px + 44, ly, 2, Theme.accentLight(), Theme.accent2(), ga * la);
         txtS(c, "CLIENT", px + 44, ly + 18, Theme.TEXT, 1);
         fill(c, px + 10, ly + 33, px + SIDE - 10, ly + 34, Theme.LINE);
 
@@ -370,7 +370,7 @@ public class LoyScreen extends Screen {
         int bw = Theme.spacedWidth(textRenderer, bt, 1);
         txtS(c, bt, x + w / 2 - bw / 2, y + h - bh + 3, Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, en), 1);
 
-        if (!m.settings.isEmpty()) {
+        if (m.hasPage()) {
             boolean gh = hovered && inside(mx, my, x + w - 18, y, 18, 16);
             int dc = Theme.a(Theme.lerp(Theme.TEXT_DIM, Theme.accentLight(), gh ? 1f : 0f), 0.4f + 0.6f * Math.max(hh, gh ? 1f : 0f));
             for (int i = 0; i < 3; i++) fill(c, x + w - 14 + i * 4, y + 6, x + w - 12 + i * 4, y + 8, dc);
@@ -425,7 +425,8 @@ public class LoyScreen extends Screen {
                     boolean sel = k == LoyConfig.accent;
                     float sh = hv("sw" + k, sel);
                     if (sh > 0.02f) rr(c, sx - 2, y + 2, 20, 14, Theme.a(Theme.TEXT, sh));
-                    rr(c, sx, y + 4, 16, 10, Theme.ACCENTS[k]);
+                    rr(c, sx, y + 4, 8, 10, Theme.ACCENTS[k]);
+                    rr(c, sx + 8, y + 4, 8, 10, Theme.ACCENTS2[k]);
                 }
             }
             la = 1f;
@@ -503,8 +504,7 @@ public class LoyScreen extends Screen {
                 return true;
             }
             if (btn == 0 && inside(mx, my, px + W - 14 - 26 - 4, py + 9, 34, 22)) {
-                page.enabled = !page.enabled;
-                LoyConfig.save();
+                page.toggle();
                 return true;
             }
             if (btn == 0 && inContent && clickRows(page.settings, false, mx, my)) return true;
@@ -518,15 +518,14 @@ public class LoyScreen extends Screen {
                 int x = cx0 + cell.x, y = cy0 + cell.y - Math.round(scrollCur);
                 if (!inside(mx, my, x, y, cell.w, cell.h)) continue;
                 LoyModule m = cell.m;
-                boolean gear = !m.settings.isEmpty() && inside(mx, my, x + cell.w - 18, y, 18, 16);
-                if (btn == 1 && !m.settings.isEmpty()) {
+                boolean gear = m.hasPage() && inside(mx, my, x + cell.w - 18, y, 18, 16);
+                if (btn == 1 && m.hasPage()) {
                     openPage(m);
                 } else if (btn == 0) {
                     if (gear) {
                         openPage(m);
                     } else {
-                        m.enabled = !m.enabled;
-                        LoyConfig.save();
+                        m.toggle();
                     }
                 }
                 return true;

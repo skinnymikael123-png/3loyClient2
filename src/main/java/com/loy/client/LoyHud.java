@@ -120,6 +120,7 @@ public final class LoyHud {
         MinecraftClient mc = MinecraftClient.getInstance();
         pollClicks(mc);
         float dt = CLOCK.dt();
+        Theme.prepare(c);
         if (mc.player == null || mc.options.hudHidden) return;
 
         Window win = mc.getWindow();
@@ -191,31 +192,49 @@ public final class LoyHud {
         return Theme.a(Theme.BG, (LoyConfig.hudBg() ? LoyConfig.opacity() : 0.25f) * al);
     }
 
+    /** Минималистичная панель: тёмный фон, градиентная полоска слева и тонкая линия снизу. */
+    private static void panel(DrawContext c, int x, int y, int w, int h, float al) {
+        Theme.rrect(c, x, y, w, h, bg(al));
+        for (int i = 0; i < h - 2; i++) {
+            int col = Theme.lerp(Theme.accent(), Theme.accent2(), i / (float) Math.max(1, h - 3));
+            c.fill(x, y + 1 + i, x + 2, y + 2 + i, Theme.a(col, al));
+        }
+        Theme.gradH(c, x + 2, y + h - 1, Math.max(1, w - 4), 1,
+                Theme.a(Theme.accent(), 0.55f * al), Theme.a(Theme.accent2(), 0.55f * al));
+    }
+
+    /** Y для вертикального центрирования мелкого текста внутри блока высотой h. */
+    private static float ty(int y, int h) { return y + (h - 9f * Theme.hudScale()) / 2f; }
+
     private static void box(DrawContext c, TextRenderer tr, LoyModule m, String label, String value) {
         float al = m.anim;
-        int w = Theme.width(tr, label) + Theme.width(tr, value) + 13;
-        int h = 13;
+        int h = Theme.hudScale() < 1f ? 11 : 13;
+        int w = Theme.widthS(tr, label) + Theme.widthS(tr, value) + 15;
         m.w = w;
         m.h = h;
         int x = m.x - (int) ((1f - al) * 10f);
         int y = m.y;
-        Theme.rrect(c, x, y, w, h, bg(al));
-        Theme.rrect(c, x, y + 2, 2, h - 4, Theme.a(Theme.accent(), al));
+        panel(c, x, y, w, h, al);
         boolean sh = LoyConfig.shadow();
-        Theme.text(c, tr, label, x + 6, y + 3, Theme.a(Theme.accentLight(), al), sh);
-        Theme.text(c, tr, value, x + 9 + Theme.width(tr, label), y + 3, Theme.a(Theme.TEXT, al), sh);
+        Theme.textS(c, tr, label, x + 6, ty(y, h), Theme.a(Theme.accentLight(), al), sh);
+        Theme.textS(c, tr, value, x + 9 + Theme.widthS(tr, label), ty(y, h), Theme.a(Theme.TEXT, al), sh);
     }
 
     private static void key(DrawContext c, TextRenderer tr, int x, int y, int w, int h, String label, float press, float al) {
-        int base = Theme.a(Theme.BG, (LoyConfig.hudBg() ? Math.max(0.5f, LoyConfig.opacity()) : 0.35f) * al);
-        int col = Theme.lerp(base, Theme.a(Theme.accent(), 0.92f * al), press);
-        Theme.rrect(c, x, y, w, h, col);
+        int base = Theme.a(Theme.BG, (LoyConfig.hudBg() ? Math.max(0.55f, LoyConfig.opacity()) : 0.35f) * al);
+        Theme.rrect(c, x, y, w, h, base);
+        if (press > 0.01f) {
+            for (int i = 0; i < h; i++) {
+                int col = Theme.a(Theme.lerp(Theme.accent(), Theme.accent2(), i / (float) Math.max(1, h - 1)), 0.95f * press * al);
+                int ins = (i == 0 || i == h - 1) ? 1 : 0;
+                c.fill(x + ins, y + i, x + w - ins, y + i + 1, col);
+            }
+        }
+        int lc = Theme.a(Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, press), al);
         if (!label.isEmpty()) {
-            int tc = Theme.a(Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, press), al);
-            Theme.text(c, tr, label, x + w / 2 - Theme.width(tr, label) / 2, y + h / 2 - 4, tc, false);
+            Theme.textS(c, tr, label, x + (w - Theme.widthS(tr, label)) / 2f, ty(y, h), lc, false);
         } else {
-            int lc = Theme.a(Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, press), al);
-            c.fill(x + w / 2 - 10, y + h / 2, x + w / 2 + 10, y + h / 2 + 1, lc);
+            c.fill(x + w / 2 - 8, y + h / 2, x + w / 2 + 8, y + h / 2 + 1, lc);
         }
     }
 
@@ -232,33 +251,32 @@ public final class LoyHud {
         for (int i = 0; i < keyA.length; i++) keyA[i] = LoyAnim.approach(keyA[i], down[i] ? 1f : 0f, 22f, dt);
 
         int x = m.x - (int) ((1f - al) * 10f), y = m.y;
-        key(c, tr, x + 20, y, 18, 18, "W", keyA[0], al);
-        key(c, tr, x, y + 20, 18, 18, "A", keyA[1], al);
-        key(c, tr, x + 20, y + 20, 18, 18, "S", keyA[2], al);
-        key(c, tr, x + 40, y + 20, 18, 18, "D", keyA[3], al);
-        int cy = 40;
+        key(c, tr, x + 18, y, 16, 16, "W", keyA[0], al);
+        key(c, tr, x, y + 18, 16, 16, "A", keyA[1], al);
+        key(c, tr, x + 18, y + 18, 16, 16, "S", keyA[2], al);
+        key(c, tr, x + 36, y + 18, 16, 16, "D", keyA[3], al);
+        int cy = 36;
         if (mouse) {
-            key(c, tr, x, y + cy, 28, 16, "LMB", keyA[4], al);
-            key(c, tr, x + 30, y + cy, 28, 16, "RMB", keyA[5], al);
-            cy += 18;
+            key(c, tr, x, y + cy, 25, 14, "LMB", keyA[4], al);
+            key(c, tr, x + 27, y + cy, 25, 14, "RMB", keyA[5], al);
+            cy += 16;
         }
         if (space) {
-            key(c, tr, x, y + cy, 58, 10, "", keyA[6], al);
-            cy += 12;
+            key(c, tr, x, y + cy, 52, 8, "", keyA[6], al);
+            cy += 10;
         }
-        m.w = 58;
+        m.w = 52;
         m.h = cy - 2;
     }
 
-    /** Броня: ячейки достаточно широкие, чтобы жирное «100%» не наезжало на соседние. */
+    /** Броня: компактные ячейки с иконкой, тонкой полоской прочности и маленьким процентом. */
     private static void armor(DrawContext c, TextRenderer tr, MinecraftClient mc, LoyModule m) {
         boolean dur = m.s("durability").on(), vert = m.s("vertical").on();
         float al = m.anim;
         int x = m.x - (int) ((1f - al) * 10f), y = m.y;
-        int tw = Theme.width(tr, "100%");
-        int cw = vert ? (dur ? 22 + tw + 6 : 20) : (dur ? Math.max(22, tw + 8) : 20);
-        int ch = (!vert && dur) ? 30 : 18;
         int gap = 3;
+        int cw = vert ? (dur ? 46 : 20) : 22;
+        int ch = vert ? 20 : (dur ? 31 : 20);
         for (int i = 0; i < 4; i++) {
             int cx = vert ? x : x + i * (cw + gap);
             int cy = vert ? y + i * (ch + gap) : y;
@@ -266,15 +284,22 @@ public final class LoyHud {
             ItemStack st = mc.player.getEquippedStack(ARMOR[i]);
             if (st.isEmpty()) continue;
             int ix = vert ? cx + 2 : cx + (cw - 16) / 2;
-            if (al > 0.6f) c.drawItem(st, ix, cy + 1);
+            if (al > 0.6f) c.drawItem(st, ix, cy + 2);
             if (dur && st.isDamageable()) {
                 int max = st.getMaxDamage();
                 int pct = Math.max(0, (max - st.getDamage()) * 100 / Math.max(1, max));
-                int col = pct > 50 ? 0xFFE8E8E8 : (pct > 25 ? 0xFFFFC857 : 0xFFFF5555);
+                int c1 = pct > 50 ? Theme.accent() : (pct > 25 ? 0xFFFFC857 : 0xFFFF4D6D);
+                int c2 = pct > 50 ? Theme.accent2() : c1;
                 String s = pct + "%";
-                int tx = vert ? cx + 22 : cx + cw / 2 - Theme.width(tr, s) / 2;
-                int ty = vert ? cy + 5 : cy + 19;
-                Theme.text(c, tr, s, tx, ty, Theme.a(col, al), LoyConfig.shadow());
+                int bx = vert ? cx + 22 : cx + 3;
+                int by = vert ? cy + 14 : cy + 20;
+                int bw = vert ? cw - 26 : 16;
+                c.fill(bx, by, bx + bw, by + 2, Theme.a(Theme.OFF, al));
+                int fw = Math.max(1, bw * pct / 100);
+                Theme.gradH(c, bx, by, fw, 2, Theme.a(c1, al), Theme.a(c2, al));
+                float tx = vert ? cx + 22 : cx + (cw - Theme.widthS(tr, s)) / 2f;
+                float tyy = vert ? cy + 3 : cy + 23;
+                Theme.textS(c, tr, s, tx, tyy, Theme.a(Theme.TEXT, al), LoyConfig.shadow());
             }
         }
         m.w = vert ? cw : 4 * cw + 3 * gap;
@@ -298,20 +323,20 @@ public final class LoyHud {
             if (!editing) { m.w = 0; m.h = 0; return; }
             rows.add(new String[]{"Potion Effects", "0:00"});
         }
+        int h = Theme.hudScale() < 1f ? 11 : 13;
         int w = 0;
-        for (String[] r : rows) w = Math.max(w, Theme.width(tr, r[0]) + Theme.width(tr, r[1]) + 18);
+        for (String[] r : rows) w = Math.max(w, Theme.widthS(tr, r[0]) + Theme.widthS(tr, r[1]) + 20);
         int x = m.x - (int) ((1f - al) * 10f), y = m.y;
         boolean sh = LoyConfig.shadow();
         for (int i = 0; i < rows.size(); i++) {
-            int ry = y + i * 14;
-            Theme.rrect(c, x, ry, w, 13, bg(al));
-            Theme.rrect(c, x, ry + 2, 2, 9, Theme.a(Theme.accent(), al));
-            Theme.text(c, tr, rows.get(i)[0], x + 6, ry + 3, Theme.a(Theme.TEXT, al), sh);
+            int ry = y + i * (h + 1);
+            panel(c, x, ry, w, h, al);
+            Theme.textS(c, tr, rows.get(i)[0], x + 6, ty(ry, h), Theme.a(Theme.TEXT, al), sh);
             String t = rows.get(i)[1];
-            Theme.text(c, tr, t, x + w - 5 - Theme.width(tr, t), ry + 3, Theme.a(Theme.accentLight(), al), sh);
+            Theme.textS(c, tr, t, x + w - 5 - Theme.widthS(tr, t), ty(ry, h), Theme.a(Theme.accentLight(), al), sh);
         }
         m.w = w;
-        m.h = rows.size() * 14 - 1;
+        m.h = rows.size() * (h + 1) - 1;
     }
 
     // ------------------------------------------------------------------ crosshair

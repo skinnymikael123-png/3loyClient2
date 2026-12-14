@@ -117,7 +117,7 @@ public class LoyTitleScreen extends Screen {
         int y = logoY - Math.round((1f - a) * 12f);
         Logo.emblem(c, x, y, emb, a);
         int tx = x + emb + 12;
-        Logo.draw(c, name, tx, y, scale, Theme.accentLight(), Theme.accent(), a);
+        Logo.draw(c, name, tx, y, scale, Theme.accentLight(), Theme.accent2(), a);
         int below = y + 7 * scale + 5;
         Theme.spaced(c, textRenderer, "CLIENT", tx, below, Theme.a(Theme.TEXT, a), compact ? 5 : 8, true);
     }
@@ -129,8 +129,8 @@ public class LoyTitleScreen extends Screen {
         boolean hover = mx >= b.x && mx < b.x + b.w && my >= b.y && my < b.y + b.h;
         float hh = hv("b" + b.id, hover);
 
-        int base = b.accent ? Theme.accentDim() : Theme.a(0xFF160A0B, 0.82f);
-        int over = b.accent ? Theme.accent() : Theme.a(0xFF2D1417, 0.92f);
+        int base = b.accent ? Theme.accentDim() : Theme.a(0xFF0F0B1C, 0.86f);
+        int over = b.accent ? Theme.accent() : Theme.a(0xFF211A45, 0.95f);
         Theme.rrect(c, b.x, y, b.w, b.h, Theme.a(Theme.lerp(base, over, hh), ap));
         // акцентная полоска слева и линия снизу, растущая при наведении
         Theme.rrect(c, b.x, y + 3, 3, b.h - 6, Theme.a(b.accent ? Theme.accentLight() : Theme.accent(), ap));
@@ -168,7 +168,7 @@ public class LoyTitleScreen extends Screen {
         Theme.text(c, textRenderer, nick, 36, y + 4, Theme.TEXT, true);
         Theme.text(c, textRenderer, "Fabric 1.21.11", 36, y + 15, Theme.TEXT_DIM, false);
 
-        String v = "3loyClient v4";
+        String v = "3loyClient v7";
         Theme.text(c, textRenderer, v, width - 8 - Theme.width(textRenderer, v), height - 16, Theme.a(Theme.TEXT, 0.7f), true);
     }
 

@@ -13,7 +13,7 @@ public final class Backdrop {
         int accent = Theme.accent();
 
         for (int yy = 0; yy < height; yy += 2) {
-            c.fill(0, yy, width, yy + 2, Theme.lerp(0xFF070304, 0xFF1D0709, yy / (float) height));
+            c.fill(0, yy, width, yy + 2, Theme.lerp(0xFF05040B, 0xFF150C33, yy / (float) height));
         }
         int gh = Math.min(110, height / 2);
         for (int i = 0; i < gh; i++) {
@@ -40,7 +40,7 @@ public final class Backdrop {
             c.fill(px, py, px + sz, py + sz, Theme.a(Theme.accentLight(), (0.10f + 0.35f * tw) * (y / height * 0.6f + 0.4f)));
         }
 
-        Theme.gradH(c, 0, 0, width, 1, accent, Theme.a(accent, 0f));
+        Theme.gradH(c, 0, 0, width, 1, accent, Theme.accent2());
         int seg = 100;
         int sx = (int) (((ms % 3600L) / 3600f) * (width + seg)) - seg;
         for (int i = 0; i < seg; i++) {

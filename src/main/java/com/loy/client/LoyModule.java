@@ -32,6 +32,15 @@ public final class LoyModule {
         this.anim = enabled ? 1f : 0f;
     }
 
+    /** Есть ли у модуля страница с настройками (или особая страница). */
+    public boolean hasPage() { return !settings.isEmpty(); }
+
+    /** Включает или выключает модуль и сохраняет конфиг. */
+    public void toggle() {
+        enabled = !enabled;
+        LoyConfig.save();
+    }
+
     public Setting s(String sid) {
         for (Setting st : settings) if (st.id.equals(sid)) return st;
         throw new IllegalArgumentException(id + "." + sid);

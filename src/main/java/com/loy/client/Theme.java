@@ -5,25 +5,31 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 
-/** Тёмно-красная палитра и рисовалки 3loyClient. */
+import java.lang.reflect.Method;
+
+/** Фиолетово-сине-чёрная палитра и рисовалки 3loyClient. */
 public final class Theme {
     private Theme() {}
 
-    public static final int[] ACCENTS = {0xFFC4141F, 0xFFE0243C, 0xFF9B0E16, 0xFFFF3B3B};
-    public static final String[] ACCENT_NAMES = {"Багровый", "Рубиновый", "Кровавый", "Алый"};
+    // пары цветов: основной -> дополнительный (для градиентов)
+    public static final int[] ACCENTS  = {0xFF8B5CF6, 0xFF6366F1, 0xFFA855F7, 0xFF3B82F6};
+    public static final int[] ACCENTS2 = {0xFF3B82F6, 0xFF22D3EE, 0xFFEC4899, 0xFF8B5CF6};
+    public static final String[] ACCENT_NAMES = {"Фиолет", "Индиго", "Пурпур", "Океан"};
 
-    public static final int TEXT       = 0xFFF4ECEC;
-    public static final int TEXT_DIM   = 0xFFA08C8E;
-    public static final int BG         = 0xFF0B0506;
-    public static final int PANEL      = 0xFF140909;
-    public static final int SIDEBAR    = 0xFF0D0607;
-    public static final int CARD       = 0xFF1D0E10;
-    public static final int CARD_HOVER = 0xFF2B1316;
-    public static final int OFF        = 0xFF3A2A2C;
-    public static final int LINE       = 0xFF2E1519;
+    public static final int TEXT       = 0xFFEEEAFF;
+    public static final int TEXT_DIM   = 0xFF8F87B5;
+    public static final int BG         = 0xFF08060F;
+    public static final int PANEL      = 0xFF0F0B1C;
+    public static final int SIDEBAR    = 0xFF0A0812;
+    public static final int CARD       = 0xFF171230;
+    public static final int CARD_HOVER = 0xFF211A45;
+    public static final int OFF        = 0xFF2A2547;
+    public static final int LINE       = 0xFF241D45;
 
-    public static int accent() { return ACCENTS[Math.floorMod(LoyConfig.accent, ACCENTS.length)]; }
-    public static int accentDim() { return lerp(accent(), 0xFF000000, 0.45f); }
+    private static int idx() { return Math.floorMod(LoyConfig.accent, ACCENTS.length); }
+    public static int accent() { return ACCENTS[idx()]; }
+    public static int accent2() { return ACCENTS2[idx()]; }
+    public static int accentDim() { return lerp(accent(), 0xFF000000, 0.5f); }
     public static int accentLight() { return lerp(accent(), 0xFFFFFFFF, 0.42f); }
 
     /** Умножает прозрачность цвета на m. */
@@ -58,6 +64,15 @@ public final class Theme {
         }
     }
 
+    /** Вертикальный градиент. */
+    public static void gradV(DrawContext c, int x, int y, int w, int h, int c1, int c2) {
+        for (int i = 0; i < h; i++) {
+            c.fill(x, y + i, x + w, y + i + 1, lerp(c1, c2, i / (float) Math.max(1, h - 1)));
+        }
+    }
+
+    // ------------------------------------------------------------ жирный текст
+
     /** Весь текст клиента — жирный. */
     public static Text bold(String s) { return Text.literal(s).formatted(Formatting.BOLD); }
 
@@ -82,6 +97,58 @@ public final class Theme {
             String ch = String.valueOf(s.charAt(i));
             c.drawText(tr, bold(ch), cx, y, color, shadow);
             cx += width(tr, ch) + spacing;
+        }
+    }
+
+    // ------------------------------------------------------------ мелкий жирный текст для HUD
+
+    private static boolean mInit, mOk;
+    private static Method mPush, mPop, mTranslate, mScale;
+
+    /** Готовит масштабирование текста. Методы матрицы ищутся рефлексией, чтобы не зависеть от версии. */
+    public static void prepare(DrawContext c) {
+        if (mInit) return;
+        mInit = true;
+        try {
+            Object st = c.getMatrices();
+            Class<?> k = st.getClass();
+            mPush = k.getMethod("pushMatrix");
+            mPop = k.getMethod("popMatrix");
+            mTranslate = k.getMethod("translate", float.class, float.class);
+            mScale = k.getMethod("scale", float.class, float.class);
+            mOk = true;
+        } catch (Throwable t) {
+            mOk = false;
+        }
+    }
+
+    /** Масштаб мелкого текста HUD. Если матрицу получить не удалось — обычный размер. */
+    public static float hudScale() { return mOk ? 0.75f : 1f; }
+
+    public static int widthS(TextRenderer tr, String s) { return Math.round(width(tr, s) * hudScale()); }
+
+    public static void textS(DrawContext c, TextRenderer tr, String s, float x, float y, int color, boolean shadow) {
+        if ((color >>> 24) < 8) return;
+        prepare(c);
+        float sc = hudScale();
+        if (!mOk || sc == 1f) {
+            c.drawText(tr, bold(s), Math.round(x), Math.round(y), color, shadow);
+            return;
+        }
+        Object st = c.getMatrices();
+        boolean pushed = false;
+        try {
+            mPush.invoke(st);
+            pushed = true;
+            mTranslate.invoke(st, x, y);
+            mScale.invoke(st, sc, sc);
+            c.drawText(tr, bold(s), 0, 0, color, shadow);
+        } catch (Throwable t) {
+            // пропускаем кадр
+        } finally {
+            if (pushed) {
+                try { mPop.invoke(st); } catch (Throwable ignored) { }
+            }
         }
     }
 
