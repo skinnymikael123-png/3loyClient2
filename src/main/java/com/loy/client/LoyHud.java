@@ -397,43 +397,4 @@ public final class LoyHud {
         m.w = w;
         m.h = rows.size() * (h + 1) - 1;
     }
-
-    // ------------------------------------------------------------------ crosshair
-
-    /** Рисует прицел. Если модуль выключен — простой белый прицел (ванильный скрыт прозрачной текстурой). */
-    public static void crosshair(DrawContext c) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.options.hudHidden || !mc.options.getPerspective().isFirstPerson()) return;
-        Window w = mc.getWindow();
-        int cx = w.getScaledWidth() / 2, cy = w.getScaledHeight() / 2;
-
-        LoyModule m = LoyModule.get("crosshair");
-        int size = 6, gap = 0, th = 1, col = 0xFFFFFFFF;
-        boolean dot = false, outline = true;
-        if (m.enabled) {
-            size = (int) m.s("size").value;
-            gap = (int) m.s("gap").value;
-            th = (int) m.s("thickness").value;
-            dot = m.s("dot").on();
-            outline = m.s("outline").on();
-            col = m.s("accent").on() ? Theme.accent() : 0xFFFFFFFF;
-        }
-
-        int x0 = cx - th / 2, x1 = x0 + th, y0 = cy - th / 2, y1 = y0 + th;
-        int[][] arms = {
-            {x0, y0 - gap - size, x1, y0 - gap},
-            {x0, y1 + gap, x1, y1 + gap + size},
-            {x0 - gap - size, y0, x0 - gap, y1},
-            {x1 + gap, y0, x1 + gap + size, y1}
-        };
-        boolean center = dot || gap == 0;
-
-        if (outline) {
-            int shade = Theme.a(0xFF000000, 0.5f);
-            for (int[] a : arms) c.fill(a[0] - 1, a[1] - 1, a[2] + 1, a[3] + 1, shade);
-            if (center) c.fill(x0 - 1, y0 - 1, x1 + 1, y1 + 1, shade);
-        }
-        for (int[] a : arms) c.fill(a[0], a[1], a[2], a[3], col);
-        if (center) c.fill(x0, y0, x1, y1, col);
-    }
 }

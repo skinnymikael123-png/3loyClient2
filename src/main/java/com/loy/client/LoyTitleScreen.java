@@ -35,6 +35,7 @@ public class LoyTitleScreen extends Screen {
     private float t, dt;
     private int logoY;
     private boolean compact;
+    private boolean consentShown;
 
     public LoyTitleScreen() { super(Text.literal("3loyClient")); }
 
@@ -98,6 +99,11 @@ public class LoyTitleScreen extends Screen {
     public void render(DrawContext c, int mx, int my, float delta) {
         dt = clock.dt();
         Theme.prepare(c);
+        if (Telemetry.available() && !LoyConfig.telemetryAsked && !consentShown) {
+            consentShown = true;
+            client.setScreen(new ConsentScreen(this));
+            return;
+        }
         t += dt;
         Backdrop.render(c, width, height);
 
@@ -174,7 +180,7 @@ public class LoyTitleScreen extends Screen {
         Theme.text(c, textRenderer, nick, 36, y + 4, Theme.TEXT, true);
         Theme.text(c, textRenderer, "Fabric 1.21.11", 36, y + 15, Theme.TEXT_DIM, false);
 
-        String v = "3loyClient v7";
+        String v = "3loyClient v" + LoyClient.VERSION;
         Theme.text(c, textRenderer, v, width - 8 - Theme.width(textRenderer, v), height - 16, Theme.a(Theme.TEXT, 0.7f), true);
     }
 

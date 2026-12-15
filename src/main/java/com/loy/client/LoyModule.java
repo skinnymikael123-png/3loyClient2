@@ -81,9 +81,6 @@ public final class LoyModule {
         "...#....", ".#.#.#..", "..###...", "#######.", "..###...", ".#.#.#..", "...#....", "........"};
     private static final String[] I_EYE = {
         "........", "..####..", ".#....#.", "#..##..#", "#..##..#", ".#....#.", "..####..", "........"};
-    private static final String[] I_CROSS = {
-        "...##...", "...##...", "...##...", "########", "########", "...##...", "...##...", "...##..."};
-
     public static final List<LoyModule> ALL = List.of(
         new LoyModule("hub", "HUB", "FPS, пинг, IP сервера и название клиента в одной строке", Cat.HUD, I_BARS, 1, true,
             Setting.toggle("logo", "Логотип", true),
@@ -105,16 +102,11 @@ public final class LoyModule {
         new LoyModule("zoom", "Zoom", "Зажми C, чтобы приблизить", Cat.UTILITY, I_LENS, 0, true,
             Setting.slider("fov", "Угол зума", 30f, 60f, 1f, 30f),
             Setting.toggle("smooth", "Плавный зум", true)),
-        new LoyModule("freelook", "Free Look", "Зажми Alt, чтобы осмотреться, не поворачивая персонажа", Cat.UTILITY, I_EYE, 0, true),
+        new LoyModule("freelook", "Free Look", "Зажми Alt и осмотрись вокруг, не поворачивая персонажа", Cat.UTILITY, I_EYE, 0, true,
+            Setting.toggle("third", "Третье лицо при обзоре", true),
+            Setting.toggle("smooth", "Плавный возврат камеры", true)),
         new LoyModule("sprint", "Toggle Sprint", "Постоянный спринт при ходьбе", Cat.UTILITY, I_RUN, 0, false),
-        new LoyModule("fullbright", "Fullbright", "Видно в темноте", Cat.VISUAL, I_SUN, 0, false),
-        new LoyModule("crosshair", "Crosshair", "Свой аккуратный прицел", Cat.VISUAL, I_CROSS, 0, true,
-            Setting.slider("size", "Длина линий", 2f, 15f, 1f, 5f),
-            Setting.slider("gap", "Зазор в центре", 0f, 10f, 1f, 3f),
-            Setting.slider("thickness", "Толщина", 1f, 4f, 1f, 1f),
-            Setting.toggle("dot", "Точка в центре", false),
-            Setting.toggle("outline", "Тёмный контур", true),
-            Setting.toggle("accent", "Цвет акцента", true))
+        new LoyModule("fullbright", "Fullbright", "Видно в темноте", Cat.VISUAL, I_SUN, 0, false)
     );
 
     private static final Map<String, LoyModule> BY_ID = new HashMap<>();

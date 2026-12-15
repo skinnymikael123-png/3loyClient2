@@ -20,6 +20,9 @@ dependencies {
 processResources {
     inputs.property "version", project.version
     filesMatching("fabric.mod.json") { expand "version": inputs.properties.version }
+    // устаревшие ресурсы, которые могли остаться в репозитории от прошлых версий
+    exclude "assets/minecraft/**"
+    exclude "assets/loyclient/opt/**"
 }
 
 tasks.withType(JavaCompile).configureEach {

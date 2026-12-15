@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class EntityMixin {
     @Inject(method = "changeLookDirection", at = @At("HEAD"), cancellable = true)
     private void loy$freeLookMouse(double cursorDeltaX, double cursorDeltaY, CallbackInfo ci) {
-        if (FreeLook.active && (Object) this == MinecraftClient.getInstance().player) {
+        if (FreeLook.capture && (Object) this == MinecraftClient.getInstance().player) {
             FreeLook.rotate(cursorDeltaX, cursorDeltaY);
             ci.cancel();
         }

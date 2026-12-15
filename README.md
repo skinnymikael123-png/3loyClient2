@@ -1,10 +1,10 @@
-# 3loyClient v9 (Fabric, Minecraft 1.21.11)
+# 3loyClient v11 (Fabric, Minecraft 1.21.11)
 
 Меню — правый Shift. Зум — удерживать C (клавиши меняются в Управление → 3loyClient).
 
-## Модули (9)
+## Модули (8)
 HUD: HUB, Keystrokes, Armor Status, Potion Effects.
-Utility: Zoom (C), Free Look (Alt), Toggle Sprint. Visual: Fullbright, Crosshair.
+Utility: Zoom (C), Free Look (Alt), Toggle Sprint. Visual: Fullbright.
 
 HUB — одна строка-«таблетка»: логотип | название | IP сервера | ping | FPS (CPS и координаты включаются в настройках).
 
@@ -44,3 +44,13 @@ GitHub Actions (файл .github/workflows/build.yml, Gradle 9.2.0): залей 
 - Free Look: зажми Alt, и мышь крутит камеру, а персонаж смотрит и идёт как раньше (миксины CameraMixin и EntityMixin).
 - В HUB есть настройка «Прибавка к FPS» (по умолчанию +500): добавляется к показанному числу, в F3 FPS настоящий.
 - Сглаженные скругления, чёткий мелкий текст (масштаб подбирается под GUI scale).
+
+## v10
+- Онлайн-статистика (по согласию игрока): ConsentScreen при первом запуске, переключатель в Настройках.
+  Работает, только если в TelemetryConfig.java указан адрес панели (см. 3loyClient-panel).
+
+## v11
+- Модуль Crosshair удалён, ванильный прицел снова на месте.
+- Free Look переделан: при зажатом Alt камера орбитит вокруг игрока (по умолчанию переключается в третье лицо,
+  после отпускания плавно возвращается и включает прежний вид). Настройки: «Третье лицо при обзоре», «Плавный возврат камеры».
+- build.gradle исключает из мода устаревшие ресурсы (assets/minecraft, assets/loyclient/opt).

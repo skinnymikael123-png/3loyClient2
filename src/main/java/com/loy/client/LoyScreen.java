@@ -184,7 +184,7 @@ public class LoyScreen extends Screen {
         } else {
             switch (tab) {
                 case MODS -> renderMods(c, mx, my);
-                case SETTINGS -> renderRows(c, LoyConfig.GLOBAL, true, mx, my);
+                case SETTINGS -> renderRows(c, LoyConfig.globalUi(), true, mx, my);
                 case CONFIGS -> renderConfigs(c, mx, my);
             }
         }
@@ -533,7 +533,7 @@ public class LoyScreen extends Screen {
             }
         }
 
-        if (tab == Tab.SETTINGS && btn == 0 && inContent && clickRows(LoyConfig.GLOBAL, true, mx, my)) return true;
+        if (tab == Tab.SETTINGS && btn == 0 && inContent && clickRows(LoyConfig.globalUi(), true, mx, my)) return true;
 
         if (tab == Tab.CONFIGS && btn == 0 && inContent) {
             for (int i = 0; i < 3; i++) {

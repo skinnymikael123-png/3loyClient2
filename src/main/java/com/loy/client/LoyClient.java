@@ -13,6 +13,7 @@ import org.lwjgl.glfw.GLFW;
 
 public class LoyClient implements ClientModInitializer {
     public static final String ID = "loyclient";
+    public static final String VERSION = "11";
 
     private static final KeyBinding.Category CATEGORY =
             KeyBinding.Category.create(Identifier.of(ID, "main"));
@@ -28,6 +29,7 @@ public class LoyClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         LoyConfig.load();
+        Telemetry.start();
         LoyTitle.register();
 
         openMenu = KeyBindingHelper.registerKeyBinding(new KeyBinding(
@@ -43,6 +45,7 @@ public class LoyClient implements ClientModInitializer {
                 client.setScreen(new LoyScreen());
             }
             LoyHud.tick(client);
+            Telemetry.tick(client);
         });
 
         // Обычный HUD
@@ -51,12 +54,8 @@ public class LoyClient implements ClientModInitializer {
                 Identifier.of(ID, "hud"),
                 (context, tickCounter) -> LoyHud.render(context));
 
-        // Свой прицел вместо ванильного. Ванильная текстура прицела скрыта ресурсом мода.
-        HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, original -> (context, tickCounter) -> {
-            LoyHud.crosshair(context);
-        });
-
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            Telemetry.bye();
             LoyHud.restoreFov(client);
             LoyConfig.save();
         });

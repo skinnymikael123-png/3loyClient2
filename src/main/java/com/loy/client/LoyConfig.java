@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Properties;
+import java.util.UUID;
 
 public final class LoyConfig {
     private LoyConfig() {}
@@ -21,6 +22,24 @@ public final class LoyConfig {
     public static final Setting HUD_OPACITY = Setting.slider("hudOpacity", "Прозрачность HUD", 20f, 100f, 5f, 70f);
     public static final Setting MENU_ANIM = Setting.toggle("menuAnim", "Анимации меню", true);
     public static final List<Setting> GLOBAL = List.of(SHOW_HUD, SHADOW, HUD_BG, HUD_OPACITY, MENU_ANIM);
+
+    // статистика: хранится только в основном конфиге (в слоты не попадает)
+    public static final Setting STATS = Setting.toggle("stats", "Показывать меня в онлайн-статистике", false);
+    public static final List<Setting> GLOBAL_UI = List.of(SHOW_HUD, SHADOW, HUD_BG, HUD_OPACITY, MENU_ANIM, STATS);
+    public static boolean telemetryAsked;
+    private static String installId = "";
+
+    /** Настройки для вкладки «Настройки»: строка про статистику видна, только если задан адрес сервера. */
+    public static List<Setting> globalUi() { return Telemetry.available() ? GLOBAL_UI : GLOBAL; }
+
+    /** Случайный ID установки, не связан с аккаунтом Minecraft. */
+    public static synchronized String installId() {
+        if (installId.isEmpty()) {
+            installId = UUID.randomUUID().toString();
+            save();
+        }
+        return installId;
+    }
 
     public static boolean showHud() { return SHOW_HUD.on(); }
     public static boolean shadow() { return SHADOW.on(); }
@@ -47,6 +66,11 @@ public final class LoyConfig {
     private static boolean write(Path file) {
         Properties p = new Properties();
         p.setProperty("accent", String.valueOf(accent));
+        if (file.equals(mainPath())) {
+            p.setProperty("stats", String.valueOf(STATS.value));
+            p.setProperty("telemetryAsked", String.valueOf(telemetryAsked));
+            p.setProperty("installId", installId);
+        }
         for (Setting s : GLOBAL) p.setProperty("g." + s.id, String.valueOf(s.value));
         for (LoyModule m : LoyModule.ALL) {
             p.setProperty("mod." + m.id, String.valueOf(m.enabled));
@@ -70,6 +94,12 @@ public final class LoyConfig {
             return false;
         }
         accent = (int) num(p.getProperty("accent"), accent);
+        if (file.equals(mainPath())) {
+            STATS.value = (float) num(p.getProperty("stats"), STATS.value);
+            STATS.anim = STATS.on() ? 1f : 0f;
+            telemetryAsked = Boolean.parseBoolean(p.getProperty("telemetryAsked", "false"));
+            installId = p.getProperty("installId", "");
+        }
         for (Setting s : GLOBAL) loadSetting(p, "g." + s.id, s);
         for (LoyModule m : LoyModule.ALL) {
             String en = p.getProperty("mod." + m.id);
