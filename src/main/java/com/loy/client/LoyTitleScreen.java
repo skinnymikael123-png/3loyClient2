@@ -149,7 +149,7 @@ public class LoyTitleScreen extends Screen {
         if (!hub.enabled) return;
         List<String[]> segs = new ArrayList<>();
         if (hub.s("name").on()) segs.add(new String[]{"3loyClient", ""});
-        if (hub.s("fps").on()) segs.add(new String[]{String.valueOf(client.getCurrentFps()), "FPS"});
+        if (hub.s("fps").on()) segs.add(new String[]{String.valueOf(client.getCurrentFps() + (int) hub.s("fpsAdd").value), "FPS"});
         LoyHud.drawPill(c, textRenderer, 8, 8, segs, hub.s("logo").on(), 1f);
     }
 

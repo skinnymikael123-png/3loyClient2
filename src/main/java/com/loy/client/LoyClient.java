@@ -19,8 +19,11 @@ public class LoyClient implements ClientModInitializer {
 
     private static KeyBinding openMenu;
     private static KeyBinding zoomKey;
+    private static KeyBinding freeLookKey;
 
     public static boolean zoomHeld() { return zoomKey != null && zoomKey.isPressed(); }
+
+    public static boolean freeLookHeld() { return freeLookKey != null && freeLookKey.isPressed(); }
 
     @Override
     public void onInitializeClient() {
@@ -31,6 +34,9 @@ public class LoyClient implements ClientModInitializer {
                 "key.loyclient.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, CATEGORY));
         zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.loyclient.zoom", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_C, CATEGORY));
+
+        freeLookKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.loyclient.freelook", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, CATEGORY));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openMenu.wasPressed()) {

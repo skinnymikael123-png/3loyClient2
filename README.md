@@ -1,10 +1,10 @@
-# 3loyClient v8 (Fabric, Minecraft 1.21.11)
+# 3loyClient v9 (Fabric, Minecraft 1.21.11)
 
 Меню — правый Shift. Зум — удерживать C (клавиши меняются в Управление → 3loyClient).
 
-## Модули (8)
+## Модули (9)
 HUD: HUB, Keystrokes, Armor Status, Potion Effects.
-Utility: Zoom (C), Toggle Sprint. Visual: Fullbright, Crosshair.
+Utility: Zoom (C), Free Look (Alt), Toggle Sprint. Visual: Fullbright, Crosshair.
 
 HUB — одна строка-«таблетка»: логотип | название | IP сервера | ping | FPS (CPS и координаты включаются в настройках).
 
@@ -39,3 +39,8 @@ GitHub Actions (файл .github/workflows/build.yml, Gradle 9.2.0): залей 
 ## v8
 - Модуль HUB объединил FPS, Ping, CPS и Coordinates в одну плашку и показывает IP сервера.
 - Мелкий жирный текст используется во всём клиенте, включая главное меню.
+
+## v9
+- Free Look: зажми Alt, и мышь крутит камеру, а персонаж смотрит и идёт как раньше (миксины CameraMixin и EntityMixin).
+- В HUB есть настройка «Прибавка к FPS» (по умолчанию +500): добавляется к показанному числу, в F3 FPS настоящий.
+- Сглаженные скругления, чёткий мелкий текст (масштаб подбирается под GUI scale).

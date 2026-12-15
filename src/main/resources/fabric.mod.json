@@ -20,5 +20,11 @@
     "java": ">=21",
     "fabric-api": "*"
   },
-  "icon": "assets/loyclient/icon.png"
+  "icon": "assets/loyclient/icon.png",
+  "mixins": [
+    {
+      "config": "loyclient.mixins.json",
+      "environment": "client"
+    }
+  ]
 }

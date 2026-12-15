@@ -1,5 +1,6 @@
 {
   "key.loyclient.menu": "Open 3loyClient menu",
   "key.loyclient.zoom": "Zoom (hold)",
-  "key.category.loyclient.main": "3loyClient"
+  "key.category.loyclient.main": "3loyClient",
+  "key.loyclient.freelook": "Free Look (hold)"
 }

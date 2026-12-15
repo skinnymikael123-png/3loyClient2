@@ -44,6 +44,7 @@ public final class LoyHud {
     // ------------------------------------------------------------------ tick
 
     public static void tick(MinecraftClient mc) {
+        FreeLook.update(mc);
         PlayerEntity p = mc.player;
         if (p == null) return;
 
@@ -124,6 +125,7 @@ public final class LoyHud {
         pollClicks(mc);
         float dt = CLOCK.dt();
         Theme.prepare(c);
+        FreeLook.update(mc);
         if (mc.player == null || mc.options.hudHidden) return;
 
         Window win = mc.getWindow();
@@ -188,7 +190,7 @@ public final class LoyHud {
 
     // ---- HUB: одна строка-«таблетка» ----
 
-    private static int hubHeight() { return Theme.hudScale() < 1f ? 14 : 16; }
+    private static int hubHeight() { return Math.round(9f * Theme.hudScale()) + 7; }
 
     private static String fitIp(String s) { return s.length() > 26 ? s.substring(0, 24) + ".." : s; }
 
@@ -208,7 +210,7 @@ public final class LoyHud {
             }
             segs.add(new String[]{String.valueOf(ping), "ms"});
         }
-        if (m.s("fps").on()) segs.add(new String[]{String.valueOf(mc.getCurrentFps()), "FPS"});
+        if (m.s("fps").on()) segs.add(new String[]{String.valueOf(mc.getCurrentFps() + (int) m.s("fpsAdd").value), "FPS"});
         if (m.s("cps").on()) segs.add(new String[]{String.valueOf(lClicks.size()), "CPS"});
         if (m.s("coords").on() && mc.player != null) {
             PlayerEntity p = mc.player;
@@ -380,7 +382,7 @@ public final class LoyHud {
             if (!editing) { m.w = 0; m.h = 0; return; }
             rows.add(new String[]{"Potion Effects", "0:00"});
         }
-        int h = Theme.hudScale() < 1f ? 11 : 13;
+        int h = Math.round(9f * Theme.hudScale()) + 5;
         int w = 0;
         for (String[] r : rows) w = Math.max(w, Theme.widthS(tr, r[0]) + Theme.widthS(tr, r[1]) + 20);
         int x = m.x - (int) ((1f - al) * 10f), y = m.y;

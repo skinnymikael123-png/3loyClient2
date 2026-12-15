@@ -1,7 +1,9 @@
 package com.loy.client;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.util.Window;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 
@@ -49,12 +51,32 @@ public final class Theme {
 
     private static int mix(int x, int y, float t) { return (int) (x + (y - x) * t); }
 
-    /** Прямоугольник со срезанными углами. */
+    /** Прямоугольник со сглаженными скруглёнными углами (радиус 2, крайние пиксели полупрозрачные). */
     public static void rrect(DrawContext c, int x, int y, int w, int h, int color) {
         if (w <= 0 || h <= 0 || (color >>> 24) == 0) return;
-        c.fill(x + 1, y, x + w - 1, y + h, color);
-        c.fill(x, y + 1, x + 1, y + h - 1, color);
-        c.fill(x + w - 1, y + 1, x + w, y + h - 1, color);
+        if (w < 5 || h < 5) {
+            c.fill(x + 1, y, x + w - 1, y + h, color);
+            c.fill(x, y + 1, x + 1, y + h - 1, color);
+            c.fill(x + w - 1, y + 1, x + w, y + h - 1, color);
+            return;
+        }
+        int aa = a(color, 0.55f);
+        c.fill(x + 2, y, x + w - 2, y + h, color);
+        c.fill(x, y + 2, x + 2, y + h - 2, color);
+        c.fill(x + w - 2, y + 2, x + w, y + h - 2, color);
+        // углы: внутренний пиксель целиком и два крайних с половинной прозрачностью
+        c.fill(x + 1, y + 1, x + 2, y + 2, color);
+        c.fill(x + w - 2, y + 1, x + w - 1, y + 2, color);
+        c.fill(x + 1, y + h - 2, x + 2, y + h - 1, color);
+        c.fill(x + w - 2, y + h - 2, x + w - 1, y + h - 1, color);
+        c.fill(x + 1, y, x + 2, y + 1, aa);
+        c.fill(x, y + 1, x + 1, y + 2, aa);
+        c.fill(x + w - 2, y, x + w - 1, y + 1, aa);
+        c.fill(x + w - 1, y + 1, x + w, y + 2, aa);
+        c.fill(x + 1, y + h - 1, x + 2, y + h, aa);
+        c.fill(x, y + h - 2, x + 1, y + h - 1, aa);
+        c.fill(x + w - 2, y + h - 1, x + w - 1, y + h, aa);
+        c.fill(x + w - 1, y + h - 2, x + w, y + h - 1, aa);
     }
 
     /** Горизонтальный градиент. */
@@ -105,14 +127,19 @@ public final class Theme {
         }
     }
 
-    /** Плашка со скруглёнными концами («таблетка»). */
+    /** Плашка со скруглёнными концами («таблетка») со сглаженным краем. */
     public static void pill(DrawContext c, int x, int y, int w, int h, int color) {
         if (w <= 0 || h <= 0 || (color >>> 24) == 0) return;
         float r = h / 2f;
         for (int i = 0; i < h; i++) {
             float dy = i + 0.5f - r;
-            int inset = Math.round(r - (float) Math.sqrt(Math.max(0f, r * r - dy * dy)));
-            c.fill(x + inset, y + i, x + w - inset, y + i + 1, color);
+            float inset = r - (float) Math.sqrt(Math.max(0f, r * r - dy * dy));
+            int p0 = (int) Math.floor(inset);
+            float cov = 1f - (inset - p0);
+            if (x + p0 + 1 < x + w - p0 - 1) c.fill(x + p0 + 1, y + i, x + w - p0 - 1, y + i + 1, color);
+            int edge = a(color, cov);
+            c.fill(x + p0, y + i, x + p0 + 1, y + i + 1, edge);
+            c.fill(x + w - p0 - 1, y + i, x + w - p0, y + i + 1, edge);
         }
     }
 
@@ -138,8 +165,25 @@ public final class Theme {
         }
     }
 
-    /** Масштаб мелкого текста HUD. Если матрицу получить не удалось — обычный размер. */
-    public static float hudScale() { return mOk ? 0.75f : 1f; }
+    private static int guiScale() {
+        try {
+            Window w = MinecraftClient.getInstance().getWindow();
+            return Math.max(1, Math.round(w.getFramebufferWidth() / (float) Math.max(1, w.getScaledWidth())));
+        } catch (Throwable t) {
+            return 2;
+        }
+    }
+
+    /**
+     * Масштаб мелкого текста. Подбирается так, чтобы один пиксель шрифта занимал целое число пикселей экрана:
+     * тогда текст получается чётким, без рваных краёв. Если матрицу получить не удалось — обычный размер.
+     */
+    public static float hudScale() {
+        if (!mOk) return 1f;
+        int g = guiScale();
+        int k = Math.max(1, Math.round(0.7f * g));
+        return Math.min(1f, k / (float) g);
+    }
 
     public static int widthS(TextRenderer tr, String s) { return width(tr, s); }
 

@@ -79,6 +79,8 @@ public final class LoyModule {
         "...##...", "...##...", ".######.", "#.#..#.#", "..#..#..", "..#..#..", ".#....#.", "#......#"};
     private static final String[] I_SUN = {
         "...#....", ".#.#.#..", "..###...", "#######.", "..###...", ".#.#.#..", "...#....", "........"};
+    private static final String[] I_EYE = {
+        "........", "..####..", ".#....#.", "#..##..#", "#..##..#", ".#....#.", "..####..", "........"};
     private static final String[] I_CROSS = {
         "...##...", "...##...", "...##...", "########", "########", "...##...", "...##...", "...##..."};
 
@@ -89,6 +91,7 @@ public final class LoyModule {
             Setting.toggle("server", "IP сервера", true),
             Setting.toggle("ping", "Пинг", true),
             Setting.toggle("fps", "FPS", true),
+            Setting.slider("fpsAdd", "Прибавка к FPS", 0f, 1000f, 10f, 500f),
             Setting.toggle("cps", "CPS", false),
             Setting.toggle("coords", "Координаты", false),
             Setting.toggle("decimals", "Дробные координаты", false)),
@@ -102,6 +105,7 @@ public final class LoyModule {
         new LoyModule("zoom", "Zoom", "Зажми C, чтобы приблизить", Cat.UTILITY, I_LENS, 0, true,
             Setting.slider("fov", "Угол зума", 30f, 60f, 1f, 30f),
             Setting.toggle("smooth", "Плавный зум", true)),
+        new LoyModule("freelook", "Free Look", "Зажми Alt, чтобы осмотреться, не поворачивая персонажа", Cat.UTILITY, I_EYE, 0, true),
         new LoyModule("sprint", "Toggle Sprint", "Постоянный спринт при ходьбе", Cat.UTILITY, I_RUN, 0, false),
         new LoyModule("fullbright", "Fullbright", "Видно в темноте", Cat.VISUAL, I_SUN, 0, false),
         new LoyModule("crosshair", "Crosshair", "Свой аккуратный прицел", Cat.VISUAL, I_CROSS, 0, true,
