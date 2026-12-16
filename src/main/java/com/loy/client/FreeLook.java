@@ -2,7 +2,11 @@ package com.loy.client;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.Perspective;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
+
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 
 /**
  * Free Look: пока зажата клавиша, мышь крутит камеру вокруг игрока, а сам игрок смотрит и идёт как раньше.
@@ -22,8 +26,12 @@ public final class FreeLook {
     private static boolean changedPerspective;
 
     // настоящие углы игрока на время расчёта камеры
-    private static float sYaw, sPrevYaw, sPitch, sPrevPitch;
+    private static float sYaw, sPitch;
     private static boolean swapped;
+
+    // метод игры «задать оба угла сразу» (он же выравнивает предыдущие углы). Ищется по типам параметров, имя не важно.
+    private static Method setAngles;
+    private static boolean anglesInit;
 
     private static float wrap(float deg) { return ((deg + 540f) % 360f) - 180f; }
 
@@ -75,6 +83,36 @@ public final class FreeLook {
         pitch = Math.max(-90f, Math.min(90f, pitch + (float) dy * 0.15f));
     }
 
+    /** Задаёт игроку углы так, чтобы предыдущие углы (для плавности между тиками) совпали с текущими. */
+    private static void applyAngles(PlayerEntity p, float y, float pt) {
+        if (!anglesInit) {
+            anglesInit = true;
+            Method found = null;
+            int count = 0;
+            for (Method m : Entity.class.getMethods()) {
+                Class<?>[] t = m.getParameterTypes();
+                if (t.length == 2 && t[0] == float.class && t[1] == float.class
+                        && m.getReturnType() == void.class && !Modifier.isStatic(m.getModifiers())) {
+                    found = m;
+                    count++;
+                }
+            }
+            if (count == 1) setAngles = found;
+        }
+        if (setAngles != null) {
+            try {
+                setAngles.invoke(p, y, pt);
+                // проверка: предыдущий угол обязан совпасть с текущим, иначе этот метод нам не подходит
+                if (Math.abs(wrap(p.getYaw(0f) - p.getYaw())) < 0.01f) return;
+            } catch (Throwable ignored) {
+                // переходим на запасной вариант
+            }
+            setAngles = null;
+        }
+        p.setYaw(y);
+        p.setPitch(pt);
+    }
+
     /** Вызывается в начале расчёта камеры: подставляем игроку углы обзора. */
     public static void swapIn() {
         swapped = false;
@@ -82,13 +120,8 @@ public final class FreeLook {
         PlayerEntity p = MinecraftClient.getInstance().player;
         if (p == null) return;
         sYaw = p.getYaw();
-        sPrevYaw = p.prevYaw;
         sPitch = p.getPitch();
-        sPrevPitch = p.prevPitch;
-        p.setYaw(yaw);
-        p.prevYaw = yaw;
-        p.setPitch(pitch);
-        p.prevPitch = pitch;
+        applyAngles(p, yaw, pitch);
         swapped = true;
     }
 
@@ -98,9 +131,6 @@ public final class FreeLook {
         swapped = false;
         PlayerEntity p = MinecraftClient.getInstance().player;
         if (p == null) return;
-        p.setYaw(sYaw);
-        p.prevYaw = sPrevYaw;
-        p.setPitch(sPitch);
-        p.prevPitch = sPrevPitch;
+        applyAngles(p, sYaw, sPitch);
     }
 }
