@@ -42,7 +42,7 @@ public class LoyScreen extends Screen {
     private int W, H, baseY, px, py, cx0, cy0, cw, ch, sbW;
     private float ga = 1f, la = 1f, dt;
 
-    public LoyScreen() { super(Text.literal("3loyClient")); }
+    public LoyScreen() { super(Text.literal("3loy Visuals")); }
 
     // ------------------------------------------------------------ init
 
@@ -209,7 +209,7 @@ public class LoyScreen extends Screen {
         int ly = py + 9;
         Logo.emblem(c, px + 10, ly, 28, ga * la);
         Logo.draw(c, "3LOY", px + 44, ly, 2, Theme.accentLight(), Theme.accent2(), ga * la);
-        txtS(c, "CLIENT", px + 44, ly + 18, Theme.TEXT, 1);
+        txtS(c, "VISUALS", px + 44, ly + 18, Theme.TEXT, 1);
         fill(c, px + 10, ly + 33, px + SIDE - 10, ly + 34, Theme.LINE);
 
         int tabTop = py + 48;
@@ -250,7 +250,7 @@ public class LoyScreen extends Screen {
     private String subtitle() {
         return switch (tab) {
             case MODS -> "ЛКМ вкл/выкл, ПКМ настройки";
-            case SETTINGS -> "Общий вид и поведение клиента";
+            case SETTINGS -> "Общий вид и поведение мода";
             case CONFIGS -> "Быстрое переключение настроек";
         };
     }

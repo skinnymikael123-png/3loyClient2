@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Собственный главный экран 3loyClient: тёмный фон с частицами, большой логотип и плоские кнопки. */
+/** Собственный главный экран 3loy Visuals: тёмный фон с частицами, большой логотип и плоские кнопки. */
 public class LoyTitleScreen extends Screen {
     private static final class Btn {
         String id, label;
@@ -37,7 +37,7 @@ public class LoyTitleScreen extends Screen {
     private boolean compact;
     private boolean consentShown;
 
-    public LoyTitleScreen() { super(Text.literal("3loyClient")); }
+    public LoyTitleScreen() { super(Text.literal("3loy Visuals")); }
 
     @Override
     protected void init() {
@@ -59,7 +59,7 @@ public class LoyTitleScreen extends Screen {
         add("mp", "СЕТЕВАЯ ИГРА", x, y, bw, bh, false,
                 () -> client.setScreen(new LoyServersScreen(this)));
         y += bh + gap;
-        add("loy", "МЕНЮ КЛИЕНТА", x, y, bw, bh, true,
+        add("loy", "МЕНЮ VISUALS", x, y, bw, bh, true,
                 () -> client.setScreen(new LoyScreen()));
         y += bh + gap;
         int half = (bw - gap) / 2;
@@ -126,7 +126,7 @@ public class LoyTitleScreen extends Screen {
         int tx = x + emb + 12;
         Logo.draw(c, name, tx, y, scale, Theme.accentLight(), Theme.accent2(), a);
         int below = y + 7 * scale + 5;
-        Theme.spaced(c, textRenderer, "CLIENT", tx, below, Theme.a(Theme.TEXT, a), compact ? 5 : 8, true);
+        Theme.spaced(c, textRenderer, "VISUALS", tx, below, Theme.a(Theme.TEXT, a), compact ? 5 : 8, true);
     }
 
     private void drawButton(DrawContext c, Btn b, int idx, int mx, int my) {
@@ -154,7 +154,7 @@ public class LoyTitleScreen extends Screen {
         LoyModule hub = LoyModule.get("hub");
         if (!hub.enabled) return;
         List<String[]> segs = new ArrayList<>();
-        if (hub.s("name").on()) segs.add(new String[]{"3loyClient", ""});
+        if (hub.s("name").on()) segs.add(new String[]{"3loy Visuals", ""});
         if (hub.s("fps").on()) segs.add(new String[]{String.valueOf(client.getCurrentFps() + (int) hub.s("fpsAdd").value), "FPS"});
         LoyHud.drawPill(c, textRenderer, 8, 8, segs, hub.s("logo").on(), 1f);
     }
@@ -180,7 +180,7 @@ public class LoyTitleScreen extends Screen {
         Theme.text(c, textRenderer, nick, 36, y + 4, Theme.TEXT, true);
         Theme.text(c, textRenderer, "Fabric 1.21.11", 36, y + 15, Theme.TEXT_DIM, false);
 
-        String v = "3loyClient v" + LoyClient.VERSION;
+        String v = "3loy Visuals v" + LoyClient.VERSION;
         Theme.text(c, textRenderer, v, width - 8 - Theme.width(textRenderer, v), height - 16, Theme.a(Theme.TEXT, 0.7f), true);
     }
 

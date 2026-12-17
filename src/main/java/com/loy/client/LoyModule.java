@@ -4,7 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Модуль клиента. hudType: 0 — без HUD, 1 — текстовая плашка, 2 — блок (клавиши, броня...). */
+/** Модуль. hudType: 0 — без HUD, 1 — текстовая плашка, 2 — блок (клавиши, броня...). */
 public final class LoyModule {
     public enum Cat {
         HUD("ИНТЕРФЕЙС"), UTILITY("УТИЛИТЫ"), VISUAL("ВИЗУАЛЫ");
@@ -82,9 +82,9 @@ public final class LoyModule {
     private static final String[] I_EYE = {
         "........", "..####..", ".#....#.", "#..##..#", "#..##..#", ".#....#.", "..####..", "........"};
     public static final List<LoyModule> ALL = List.of(
-        new LoyModule("hub", "HUB", "FPS, пинг, IP сервера и название клиента в одной строке", Cat.HUD, I_BARS, 1, true,
+        new LoyModule("hub", "HUB", "FPS, пинг, IP сервера и название мода в одной строке", Cat.HUD, I_BARS, 1, true,
             Setting.toggle("logo", "Логотип", true),
-            Setting.toggle("name", "Название клиента", true),
+            Setting.toggle("name", "Название", true),
             Setting.toggle("server", "IP сервера", true),
             Setting.toggle("ping", "Пинг", true),
             Setting.toggle("fps", "FPS", true),

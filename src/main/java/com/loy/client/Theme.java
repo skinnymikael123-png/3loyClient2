@@ -51,8 +51,21 @@ public final class Theme {
 
     private static int mix(int x, int y, float t) { return (int) (x + (y - x) * t); }
 
-    /** Прямоугольник со сглаженными скруглёнными углами (радиус 2, крайние пиксели полупрозрачные). */
+    /**
+     * Скруглённый прямоугольник. Рисуется в пикселях экрана (а не в крупных пикселях интерфейса),
+     * поэтому края получаются гладкими и чёткими при любом GUI scale.
+     */
     public static void rrect(DrawContext c, int x, int y, int w, int h, int color) {
+        if (w <= 0 || h <= 0 || (color >>> 24) == 0) return;
+        if (mOk) {
+            int g = guiScale();
+            if (rrectPx(c, x * g, y * g, w * g, h * g, 2f * g, color)) return;
+        }
+        rrectGui(c, x, y, w, h, color);
+    }
+
+    /** Запасной вариант в пикселях интерфейса (если масштабирование недоступно). */
+    private static void rrectGui(DrawContext c, int x, int y, int w, int h, int color) {
         if (w <= 0 || h <= 0 || (color >>> 24) == 0) return;
         if (w < 5 || h < 5) {
             c.fill(x + 1, y, x + w - 1, y + h, color);
@@ -127,9 +140,32 @@ public final class Theme {
         }
     }
 
-    /** Плашка со скруглёнными концами («таблетка») со сглаженным краем. */
+    /** Плашка со скруглёнными концами («таблетка»). */
     public static void pill(DrawContext c, int x, int y, int w, int h, int color) {
         if (w <= 0 || h <= 0 || (color >>> 24) == 0) return;
+        if (mOk) {
+            int g = guiScale();
+            if (rrectPx(c, x * g, y * g, w * g, h * g, h * g / 2f, color)) return;
+        }
+        pillGui(c, x, y, w, h, color);
+    }
+
+    /** Таблетка с тонкой (в один пиксель экрана) рамкой. */
+    public static void pillBordered(DrawContext c, int x, int y, int w, int h, int border, int fill) {
+        if (w <= 2 || h <= 2) return;
+        if (mOk) {
+            int g = guiScale();
+            int X = x * g, Y = y * g, W = w * g, H = h * g;
+            if (rrectPx(c, X, Y, W, H, H / 2f, border)) {
+                rrectPx(c, X + 1, Y + 1, W - 2, H - 2, H / 2f - 1f, fill);
+                return;
+            }
+        }
+        pillGui(c, x, y, w, h, border);
+        pillGui(c, x + 1, y + 1, w - 2, h - 2, fill);
+    }
+
+    private static void pillGui(DrawContext c, int x, int y, int w, int h, int color) {
         float r = h / 2f;
         for (int i = 0; i < h; i++) {
             float dy = i + 0.5f - r;
@@ -141,6 +177,82 @@ public final class Theme {
             c.fill(x + p0, y + i, x + p0 + 1, y + i + 1, edge);
             c.fill(x + w - p0 - 1, y + i, x + w - p0, y + i + 1, edge);
         }
+    }
+
+    // ------------------------------------------------------------ рисование в пикселях экрана
+
+    /** Размер одного пикселя интерфейса в пикселях экрана. */
+    public static int gs() { return guiScale(); }
+
+    public static boolean nativeOk() { return mOk; }
+
+    /** Включает систему координат в пикселях экрана. Обязательно закрыть через popPx. */
+    public static boolean pushPx(DrawContext c) {
+        if (!mOk) return false;
+        float k = 1f / guiScale();
+        Object st = c.getMatrices();
+        boolean pushed = false;
+        try {
+            mPush.invoke(st);
+            pushed = true;
+            mScale.invoke(st, k, k);
+            return true;
+        } catch (Throwable t) {
+            if (pushed) {
+                try { mPop.invoke(st); } catch (Throwable ignored) { }
+            }
+            return false;
+        }
+    }
+
+    public static void popPx(DrawContext c) {
+        try { mPop.invoke(c.getMatrices()); } catch (Throwable ignored) { }
+    }
+
+    /** Строка пикселей со сглаженными краями: inset — на сколько пикселей край сдвинут внутрь. */
+    public static void span(DrawContext c, int X, int Y, int W, float inset, int color) {
+        int p0 = (int) Math.floor(inset);
+        float cov = 1f - (inset - p0);
+        if (X + p0 + 1 < X + W - p0 - 1) c.fill(X + p0 + 1, Y, X + W - p0 - 1, Y + 1, color);
+        int edge = a(color, cov);
+        c.fill(X + p0, Y, X + p0 + 1, Y + 1, edge);
+        c.fill(X + W - p0 - 1, Y, X + W - p0, Y + 1, edge);
+    }
+
+    /** Скруглённый прямоугольник в пикселях экрана (X, Y, W, H и радиус r в пикселях экрана). */
+    public static boolean rrectPx(DrawContext c, int X, int Y, int W, int H, float r, int color) {
+        if (!pushPx(c)) return false;
+        try {
+            r = Math.max(0f, Math.min(r, Math.min(W, H) / 2f));
+            int rows = Math.min((int) Math.ceil(r), H / 2);
+            for (int i = 0; i < rows; i++) {
+                float dy = r - (i + 0.5f);
+                float inset = r - (float) Math.sqrt(Math.max(0f, r * r - dy * dy));
+                span(c, X, Y + i, W, inset, color);
+                span(c, X, Y + H - 1 - i, W, inset, color);
+            }
+            if (H - 2 * rows > 0) c.fill(X, Y + rows, X + W, Y + H - rows, color);
+        } finally {
+            popPx(c);
+        }
+        return true;
+    }
+
+    /** Заливка с размерами в пикселях экрана (например, тонкие линии шириной в один пиксель). */
+    public static void fillPx(DrawContext c, int xGui, int yGui, int wPx, int hPx, int color) {
+        if ((color >>> 24) == 0) return;
+        if (mOk) {
+            int g = guiScale();
+            if (pushPx(c)) {
+                try {
+                    c.fill(xGui * g, yGui * g, xGui * g + wPx, yGui * g + hPx, color);
+                } finally {
+                    popPx(c);
+                }
+                return;
+            }
+        }
+        c.fill(xGui, yGui, xGui + Math.max(1, wPx / 3), yGui + Math.max(1, hPx / 3), color);
     }
 
     // ------------------------------------------------------------ мелкий жирный текст для HUD
@@ -195,6 +307,10 @@ public final class Theme {
             c.drawText(tr, bold(s), Math.round(x), Math.round(y), color, shadow);
             return;
         }
+        // привязка к пикселям экрана: иначе буквы «плывут» и выглядят размытыми
+        int g = guiScale();
+        x = Math.round(x * g) / (float) g;
+        y = Math.round(y * g) / (float) g;
         Object st = c.getMatrices();
         boolean pushed = false;
         try {

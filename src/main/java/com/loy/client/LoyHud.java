@@ -177,12 +177,25 @@ public final class LoyHud {
     /** Минималистичная панель: тёмный фон, градиентная полоска слева и тонкая линия снизу. */
     private static void panel(DrawContext c, int x, int y, int w, int h, float al) {
         Theme.rrect(c, x, y, w, h, bg(al));
-        for (int i = 0; i < h - 2; i++) {
-            int col = Theme.lerp(Theme.accent(), Theme.accent2(), i / (float) Math.max(1, h - 3));
-            c.fill(x, y + 1 + i, x + 2, y + 2 + i, Theme.a(col, al));
+        // боковая полоска в три ступени градиента, толщиной в 2 пикселя экрана
+        int g = Theme.gs();
+        int hPx = (h - 2) * g;
+        for (int i = 0; i < 3; i++) {
+            int col = Theme.lerp(Theme.accent(), Theme.accent2(), i / 2f);
+            int y0 = y * g + g + hPx * i / 3, y1 = y * g + g + hPx * (i + 1) / 3;
+            fillPxAbs(c, x * g, y0, 2, y1 - y0, Theme.a(col, al));
         }
-        Theme.gradH(c, x + 2, y + h - 1, Math.max(1, w - 4), 1,
-                Theme.a(Theme.accent(), 0.55f * al), Theme.a(Theme.accent2(), 0.55f * al));
+    }
+
+    /** Заливка в пикселях экрана, координаты тоже в пикселях экрана. */
+    private static void fillPxAbs(DrawContext c, int X, int Y, int wPx, int hPx, int color) {
+        if (Theme.pushPx(c)) {
+            try {
+                c.fill(X, Y, X + wPx, Y + hPx, color);
+            } finally {
+                Theme.popPx(c);
+            }
+        }
     }
 
     /** Y для вертикального центрирования мелкого текста внутри блока высотой h. */
@@ -197,7 +210,7 @@ public final class LoyHud {
     /** Собирает значения для HUB по настройкам модуля. Каждый элемент: {значение, единица}. */
     private static List<String[]> hubSegments(MinecraftClient mc, LoyModule m) {
         List<String[]> segs = new ArrayList<>();
-        if (m.s("name").on()) segs.add(new String[]{"3loyClient", ""});
+        if (m.s("name").on()) segs.add(new String[]{"3loy Visuals", ""});
         if (m.s("server").on()) {
             ServerInfo si = mc.getCurrentServerEntry();
             segs.add(new String[]{si != null ? fitIp(si.address) : "Одиночная игра", ""});
@@ -242,8 +255,7 @@ public final class LoyHud {
         int h = hubHeight();
         int w = pillWidth(tr, segs, logo);
         float bgA = Math.max(0.55f, LoyConfig.hudBg() ? LoyConfig.opacity() : 0.4f);
-        Theme.pill(c, x, y, w, h, Theme.a(Theme.accent(), 0.30f * al));
-        Theme.pill(c, x + 1, y + 1, w - 2, h - 2, Theme.a(Theme.BG, bgA * al));
+        Theme.pillBordered(c, x, y, w, h, Theme.a(Theme.accent(), 0.45f * al), Theme.a(Theme.BG, bgA * al));
 
         int cx = x + 6;
         if (logo) {
@@ -262,7 +274,7 @@ public final class LoyHud {
             cx += segWidth(tr, s);
             if (i < segs.size() - 1) {
                 cx += 4;
-                c.fill(cx, y + 3, cx + 1, y + h - 3, Theme.a(Theme.TEXT_DIM, 0.35f * al));
+                Theme.fillPx(c, cx, y + 3, 1, (h - 6) * Theme.gs(), Theme.a(Theme.TEXT_DIM, 0.45f * al));
                 cx += 5;
             }
         }
@@ -281,19 +293,13 @@ public final class LoyHud {
 
     private static void key(DrawContext c, TextRenderer tr, int x, int y, int w, int h, String label, float press, float al) {
         int base = Theme.a(Theme.BG, (LoyConfig.hudBg() ? Math.max(0.55f, LoyConfig.opacity()) : 0.35f) * al);
-        Theme.rrect(c, x, y, w, h, base);
-        if (press > 0.01f) {
-            for (int i = 0; i < h; i++) {
-                int col = Theme.a(Theme.lerp(Theme.accent(), Theme.accent2(), i / (float) Math.max(1, h - 1)), 0.95f * press * al);
-                int ins = (i == 0 || i == h - 1) ? 1 : 0;
-                c.fill(x + ins, y + i, x + w - ins, y + i + 1, col);
-            }
-        }
+        int on = Theme.a(Theme.lerp(Theme.accent(), Theme.accent2(), 0.5f), 0.95f * al);
+        Theme.rrect(c, x, y, w, h, Theme.lerp(base, on, press));
         int lc = Theme.a(Theme.lerp(Theme.TEXT_DIM, Theme.TEXT, press), al);
         if (!label.isEmpty()) {
             Theme.textS(c, tr, label, x + (w - Theme.widthS(tr, label)) / 2f, ty(y, h), lc, false);
         } else {
-            c.fill(x + w / 2 - 8, y + h / 2, x + w / 2 + 8, y + h / 2 + 1, lc);
+            Theme.fillPx(c, x + w / 2 - 8, y + h / 2, 16 * Theme.gs(), Math.max(1, Theme.gs() / 2), lc);
         }
     }
 

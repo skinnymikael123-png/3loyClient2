@@ -5,7 +5,7 @@ import net.minecraft.client.gui.DrawContext;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Крупный логотип 3LOY CLIENT: пиксельные буквы 5x7 и эмблема с тройкой. */
+/** Крупный логотип 3LOY VISUALS: пиксельные буквы 5x7 и эмблема с тройкой. */
 public final class Logo {
     private Logo() {}
 
@@ -71,6 +71,7 @@ public final class Logo {
     public static void emblem(DrawContext c, int x, int y, int size, float alpha, boolean glow) {
         float pulse = 0.5f + 0.5f * (float) Math.sin(System.currentTimeMillis() / 650.0);
         if (glow) Theme.rrect(c, x - 3, y - 3, size + 6, size + 6, Theme.a(Theme.accent(), (0.14f + 0.20f * pulse) * alpha));
+        if (emblemPx(c, x, y, size, alpha)) return;
         for (int r = 0; r < size; r++) {
             int col = Theme.a(Theme.lerp(Theme.accent(), Theme.accent2(), r / (float) Math.max(1, size - 1)), alpha);
             int ins = (r == 0 || r == size - 1) ? 1 : 0;
@@ -88,5 +89,85 @@ public final class Logo {
                 line(c, x1, y1, x2, y2, th, pass == 0 ? shade : white);
             }
         }
+    }
+
+    // ------------------------------------------------------------ эмблема в пикселях экрана
+
+    private static int cacheS = -1;
+    private static int[][] pulseRuns = new int[0][];   // {x, y, длина, прозрачность 0..255}
+
+    private static float segDist(float px, float py, float ax, float ay, float bx, float by) {
+        float dx = bx - ax, dy = by - ay;
+        float t = ((px - ax) * dx + (py - ay) * dy) / Math.max(1e-6f, dx * dx + dy * dy);
+        t = Math.max(0f, Math.min(1f, t));
+        float cx = ax + dx * t - px, cy = ay + dy * t - py;
+        return (float) Math.sqrt(cx * cx + cy * cy);
+    }
+
+    /** Считает пиксели линии пульса со сглаживанием; строки сплошных пикселей склеиваются в одну заливку. */
+    private static void buildPulse(int S) {
+        float sw = Math.max(1.6f, S * 0.085f);
+        float[][] p = new float[PULSE.length][2];
+        for (int i = 0; i < p.length; i++) {
+            p[i][0] = PULSE[i][0] * S;
+            p[i][1] = PULSE[i][1] * S;
+        }
+        java.util.ArrayList<int[]> out = new java.util.ArrayList<>();
+        int y0 = Math.max(0, (int) (S * 0.18f)), y1 = Math.min(S, (int) Math.ceil(S * 0.92f));
+        int x0 = Math.max(0, (int) (S * 0.04f)), x1 = Math.min(S, (int) Math.ceil(S * 0.96f));
+        for (int iy = y0; iy < y1; iy++) {
+            int run = -1;
+            for (int ix = x0; ix < x1; ix++) {
+                float d = Float.MAX_VALUE;
+                for (int k = 0; k + 1 < p.length; k++) {
+                    d = Math.min(d, segDist(ix + 0.5f, iy + 0.5f, p[k][0], p[k][1], p[k + 1][0], p[k + 1][1]));
+                }
+                float cov = Math.max(0f, Math.min(1f, sw / 2f + 0.5f - d));
+                if (cov >= 0.97f) {
+                    if (run < 0) run = ix;
+                } else {
+                    if (run >= 0) { out.add(new int[]{run, iy, ix - run, 255}); run = -1; }
+                    if (cov > 0.03f) out.add(new int[]{ix, iy, 1, Math.round(cov * 255f)});
+                }
+            }
+            if (run >= 0) out.add(new int[]{run, iy, x1 - run, 255});
+        }
+        pulseRuns = out.toArray(new int[0][]);
+        cacheS = S;
+    }
+
+    /**
+     * Эмблема, нарисованная в пикселях экрана: скруглённый квадрат с градиентом и линия пульса со сглаживанием.
+     * Чёткая даже в очень маленьком размере.
+     */
+    private static boolean emblemPx(DrawContext c, int x, int y, int size, float alpha) {
+        if (!Theme.nativeOk() || !Theme.pushPx(c)) return false;
+        try {
+            int g = Theme.gs();
+            int S = size * g, X0 = x * g, Y0 = y * g;
+            float R = S * 0.22f;
+            int rows = Math.min((int) Math.ceil(R), S / 2);
+            for (int i = 0; i < S; i++) {
+                int col = Theme.lerp(Theme.accent(), Theme.accent2(), i / (float) Math.max(1, S - 1));
+                if (i < S / 2) col = Theme.lerp(col, 0xFFFFFFFF, 0.14f * (1f - i / (S / 2f)));
+                col = Theme.a(col, alpha);
+                float inset = 0f;
+                if (i < rows) {
+                    float dy = R - (i + 0.5f);
+                    inset = R - (float) Math.sqrt(Math.max(0f, R * R - dy * dy));
+                } else if (i >= S - rows) {
+                    float dy = R - ((S - 1 - i) + 0.5f);
+                    inset = R - (float) Math.sqrt(Math.max(0f, R * R - dy * dy));
+                }
+                Theme.span(c, X0, Y0 + i, S, inset, col);
+            }
+            if (cacheS != S) buildPulse(S);
+            for (int[] r : pulseRuns) {
+                c.fill(X0 + r[0], Y0 + r[1], X0 + r[0] + r[2], Y0 + r[1] + 1, Theme.a(0xFFFFFFFF, alpha * r[3] / 255f));
+            }
+        } finally {
+            Theme.popPx(c);
+        }
+        return true;
     }
 }

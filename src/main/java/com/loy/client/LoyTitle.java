@@ -7,7 +7,7 @@ import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 
-/** Подменяет ванильное главное меню на своё и добавляет кнопку клиента в меню паузы. */
+/** Подменяет ванильное главное меню на своё и добавляет кнопку мода в меню паузы. */
 public final class LoyTitle {
     private LoyTitle() {}
 
@@ -18,7 +18,7 @@ public final class LoyTitle {
                 return;
             }
             if (screen instanceof GameMenuScreen) {
-                ButtonWidget open = ButtonWidget.builder(Text.literal("Меню 3loyClient"), b -> client.setScreen(new LoyScreen()))
+                ButtonWidget open = ButtonWidget.builder(Text.literal("Меню 3loy Visuals"), b -> client.setScreen(new LoyScreen()))
                         .dimensions(w - 112, 6, 106, 20)
                         .build();
                 Screens.getButtons(screen).add(open);

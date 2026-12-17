@@ -13,7 +13,7 @@ import org.lwjgl.glfw.GLFW;
 
 public class LoyClient implements ClientModInitializer {
     public static final String ID = "loyclient";
-    public static final String VERSION = "12";
+    public static final String VERSION = "14";
 
     private static final KeyBinding.Category CATEGORY =
             KeyBinding.Category.create(Identifier.of(ID, "main"));

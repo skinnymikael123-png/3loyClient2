@@ -11,11 +11,11 @@ import java.util.Map;
 /** Вопрос при первом запуске: можно ли показывать игрока в онлайн-статистике клиента. */
 public class ConsentScreen extends Screen {
     private static final String[] LINES = {
-        "Показывать тебя в онлайн-статистике 3loyClient?",
+        "Показывать тебя в онлайн-статистике 3loy Visuals?",
         "",
         "Если разрешишь, примерно раз в минуту отправляются:",
         "ник, адрес сервера, на котором ты играешь,",
-        "версия клиента и случайный ID установки.",
+        "версия мода и случайный ID установки.",
         "",
         "Пароли и другие данные не отправляются.",
         "Это можно изменить в Настройках в любой момент."
@@ -87,7 +87,7 @@ public class ConsentScreen extends Screen {
         Theme.rrect(c, px, y0, W, H, Theme.a(Theme.PANEL, 0.96f * ga));
         c.fill(px + 1, y0 + 1, px + W - 1, y0 + 2, Theme.a(Theme.accent(), 0.5f * ga));
 
-        String title = "СТАТИСТИКА КЛИЕНТА";
+        String title = "СТАТИСТИКА VISUALS";
         Theme.spaced(c, textRenderer, title, px + W / 2 - Theme.spacedWidth(textRenderer, title, 2) / 2, y0 + 14,
                 Theme.a(Theme.TEXT, ga), 2, true);
 

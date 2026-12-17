@@ -78,7 +78,7 @@ public final class LoyConfig {
             for (Setting s : m.settings) p.setProperty("set." + m.id + "." + s.id, String.valueOf(s.value));
         }
         try (Writer w = Files.newBufferedWriter(file)) {
-            p.store(w, "3loyClient config");
+            p.store(w, "3loy Visuals config");
             return true;
         } catch (IOException e) {
             return false;
