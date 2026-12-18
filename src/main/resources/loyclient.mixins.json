@@ -5,7 +5,9 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "CameraMixin",
-    "EntityMixin"
+    "EntityMixin",
+    "PlayerListHudMixin",
+    "PlayerNameMixin"
   ],
   "injectors": {
     "defaultRequire": 0

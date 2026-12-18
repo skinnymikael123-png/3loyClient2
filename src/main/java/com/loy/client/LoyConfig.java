@@ -24,9 +24,12 @@ public final class LoyConfig {
     public static final List<Setting> GLOBAL = List.of(SHOW_HUD, SHADOW, HUD_BG, HUD_OPACITY, MENU_ANIM);
 
     // статистика: хранится только в основном конфиге (в слоты не попадает)
-    public static final Setting STATS = Setting.toggle("stats", "Показывать меня в онлайн-статистике", false);
+    public static final Setting STATS = Setting.toggle("stats", "Статистика и значок мода у ников", false);
     public static final List<Setting> GLOBAL_UI = List.of(SHOW_HUD, SHADOW, HUD_BG, HUD_OPACITY, MENU_ANIM, STATS);
-    public static boolean telemetryAsked;
+    /** Номер текста согласия. При смене текста (например, добавили значок у ников) вопрос задаётся заново. */
+    public static final int CONSENT_VERSION = 2;
+    public static int consentVersion;
+    public static boolean telemetryAsked() { return consentVersion >= CONSENT_VERSION; }
     private static String installId = "";
 
     /** Настройки для вкладки «Настройки»: строка про статистику видна, только если задан адрес сервера. */
@@ -68,7 +71,7 @@ public final class LoyConfig {
         p.setProperty("accent", String.valueOf(accent));
         if (file.equals(mainPath())) {
             p.setProperty("stats", String.valueOf(STATS.value));
-            p.setProperty("telemetryAsked", String.valueOf(telemetryAsked));
+            p.setProperty("consentVersion", String.valueOf(consentVersion));
             p.setProperty("installId", installId);
         }
         for (Setting s : GLOBAL) p.setProperty("g." + s.id, String.valueOf(s.value));
@@ -97,7 +100,7 @@ public final class LoyConfig {
         if (file.equals(mainPath())) {
             STATS.value = (float) num(p.getProperty("stats"), STATS.value);
             STATS.anim = STATS.on() ? 1f : 0f;
-            telemetryAsked = Boolean.parseBoolean(p.getProperty("telemetryAsked", "false"));
+            consentVersion = (int) num(p.getProperty("consentVersion"), 0);
             installId = p.getProperty("installId", "");
         }
         for (Setting s : GLOBAL) loadSetting(p, "g." + s.id, s);

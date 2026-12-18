@@ -154,6 +154,7 @@ public class LoyScreen extends Screen {
             } else {
                 dragSlider = null;
                 LoyConfig.save();
+                if (page != null && page.id.equals("motionblur")) MotionBlur.onSettingsChanged();
             }
         }
 
@@ -166,18 +167,24 @@ public class LoyScreen extends Screen {
 
         // верхняя линия с бегущим бликом
         int gx = px + SIDE + 1, gw = W - SIDE - 2;
-        Theme.gradH(c, gx, py, gw, 1, col(Theme.accent()), col(Theme.accent2()));
+        Theme.gradHThin(c, gx, py, gw, col(Theme.accent()), col(Theme.accent2()));
         int seg = 70;
         int sx = gx + (int) (((System.currentTimeMillis() % 3200L) / 3200f) * (gw + seg)) - seg;
         for (int i = 0; i < seg; i++) {
             int x = sx + i;
             if (x < gx || x >= gx + gw) continue;
             float a = 1f - Math.abs(2f * i / seg - 1f);
-            c.fill(x, py, x + 1, py + 1, Theme.a(Theme.accentLight(), a * ga));
+            Theme.fillPx(c, x, py, Theme.gs(), 1, Theme.a(Theme.accentLight(), a * ga));
         }
 
         renderSidebar(c, mx, my);
         renderHeader(c, mx, my);
+
+        String mm = MotionBlur.pollMessage();
+        if (mm != null) {
+            toast = mm;
+            toastT = 5f;
+        }
 
         if (page != null) {
             renderRows(c, page.settings, false, mx, my);

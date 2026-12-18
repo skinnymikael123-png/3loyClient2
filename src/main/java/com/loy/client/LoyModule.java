@@ -39,6 +39,7 @@ public final class LoyModule {
     public void toggle() {
         enabled = !enabled;
         LoyConfig.save();
+        if (id.equals("motionblur")) MotionBlur.apply(enabled);
     }
 
     public Setting s(String sid) {
@@ -79,6 +80,8 @@ public final class LoyModule {
         "...##...", "...##...", ".######.", "#.#..#.#", "..#..#..", "..#..#..", ".#....#.", "#......#"};
     private static final String[] I_SUN = {
         "...#....", ".#.#.#..", "..###...", "#######.", "..###...", ".#.#.#..", "...#....", "........"};
+    private static final String[] I_BLUR = {
+        "#.#.#.#.", ".#.#.#.#", "#.#.#.#.", ".#.#.#.#", "#.#.#.#.", ".#.#.#.#", "#.#.#.#.", ".#.#.#.#"};
     private static final String[] I_EYE = {
         "........", "..####..", ".#....#.", "#..##..#", "#..##..#", ".#....#.", "..####..", "........"};
     public static final List<LoyModule> ALL = List.of(
@@ -106,6 +109,9 @@ public final class LoyModule {
             Setting.toggle("third", "Третье лицо при обзоре", true),
             Setting.toggle("smooth", "Плавный возврат камеры", true)),
         new LoyModule("sprint", "Toggle Sprint", "Постоянный спринт при ходьбе", Cat.UTILITY, I_RUN, 0, false),
+        new LoyModule("motionblur", "Motion Blur", "Размытие в движении (через Iris)", Cat.VISUAL, I_BLUR, 0, false,
+            Setting.slider("strength", "Сила", 0.5f, 3.0f, 0.5f, 1.0f),
+            Setting.slider("samples", "Качество (выборок)", 4f, 16f, 2f, 8f)),
         new LoyModule("fullbright", "Fullbright", "Видно в темноте", Cat.VISUAL, I_SUN, 0, false)
     );
 

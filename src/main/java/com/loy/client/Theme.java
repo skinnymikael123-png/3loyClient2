@@ -99,6 +99,26 @@ public final class Theme {
         }
     }
 
+    /** Тонкий (в один пиксель экрана) горизонтальный градиент: для декоративных линий. */
+    public static void gradHThin(DrawContext c, int x, int y, int w, int c1, int c2) {
+        if (mOk && pushPx(c)) {
+            try {
+                int g = guiScale();
+                int W = w * g;
+                int step = 6;
+                for (int i = 0; i < W; i += step) {
+                    int e = Math.min(W, i + step);
+                    float t = ((i + e) / 2f) / Math.max(1, W - 1);
+                    c.fill(x * g + i, y * g, x * g + e, y * g + 1, lerp(c1, c2, t));
+                }
+            } finally {
+                popPx(c);
+            }
+            return;
+        }
+        gradH(c, x, y, w, 1, c1, c2);
+    }
+
     /** Вертикальный градиент. */
     public static void gradV(DrawContext c, int x, int y, int w, int h, int c1, int c2) {
         for (int i = 0; i < h; i++) {

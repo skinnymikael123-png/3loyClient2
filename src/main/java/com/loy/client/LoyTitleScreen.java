@@ -99,7 +99,7 @@ public class LoyTitleScreen extends Screen {
     public void render(DrawContext c, int mx, int my, float delta) {
         dt = clock.dt();
         Theme.prepare(c);
-        if (Telemetry.available() && !LoyConfig.telemetryAsked && !consentShown) {
+        if (Telemetry.available() && !LoyConfig.telemetryAsked() && !consentShown) {
             consentShown = true;
             client.setScreen(new ConsentScreen(this));
             return;

@@ -11,14 +11,17 @@ import java.util.Map;
 /** Вопрос при первом запуске: можно ли показывать игрока в онлайн-статистике клиента. */
 public class ConsentScreen extends Screen {
     private static final String[] LINES = {
-        "Показывать тебя в онлайн-статистике 3loy Visuals?",
+        "Включить онлайн-статистику и значок 3loy Visuals?",
         "",
-        "Если разрешишь, примерно раз в минуту отправляются:",
+        "Если разрешишь, примерно раз в 20 секунд отправляются:",
         "ник, адрес сервера, на котором ты играешь,",
         "версия мода и случайный ID установки.",
         "",
+        "Другие игроки с 3loy Visuals на этом же сервере увидят",
+        "значок возле твоего ника, а ты возле их ников.",
+        "",
         "Пароли и другие данные не отправляются.",
-        "Это можно изменить в Настройках в любой момент."
+        "Это можно выключить в Настройках в любой момент."
     };
 
     private final Screen parent;
@@ -37,7 +40,7 @@ public class ConsentScreen extends Screen {
     @Override
     protected void init() {
         W = Math.min(380, width - 30);
-        H = Math.min(176, height - 20);
+        H = Math.min(206, height - 20);
         px = (width - W) / 2;
         py = (height - H) / 2;
     }
@@ -112,7 +115,7 @@ public class ConsentScreen extends Screen {
     }
 
     private void choose(boolean allow) {
-        LoyConfig.telemetryAsked = true;
+        LoyConfig.consentVersion = LoyConfig.CONSENT_VERSION;
         LoyConfig.STATS.value = allow ? 1f : 0f;
         LoyConfig.STATS.anim = allow ? 1f : 0f;
         LoyConfig.save();

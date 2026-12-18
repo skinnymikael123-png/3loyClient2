@@ -40,13 +40,13 @@ public final class Backdrop {
             c.fill(px, py, px + sz, py + sz, Theme.a(Theme.accentLight(), (0.10f + 0.35f * tw) * (y / height * 0.6f + 0.4f)));
         }
 
-        Theme.gradH(c, 0, 0, width, 1, accent, Theme.accent2());
+        Theme.gradHThin(c, 0, 0, width, accent, Theme.accent2());
         int seg = 100;
         int sx = (int) (((ms % 3600L) / 3600f) * (width + seg)) - seg;
         for (int i = 0; i < seg; i++) {
             int x = sx + i;
             if (x < 0 || x >= width) continue;
-            c.fill(x, 0, x + 1, 1, Theme.a(Theme.accentLight(), 1f - Math.abs(2f * i / seg - 1f)));
+            Theme.fillPx(c, x, 0, Theme.gs(), 1, Theme.a(Theme.accentLight(), 1f - Math.abs(2f * i / seg - 1f)));
         }
     }
 }
